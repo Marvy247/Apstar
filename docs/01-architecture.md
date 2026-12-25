@@ -214,7 +214,7 @@ strip = "symbols"
 | Next.js | 16.5.x | App Router, route handlers, server components |
 | React | 19.x (matches Next 16 peer) | — |
 | TypeScript | 5.9.x | `strict: true` |
-| Tailwind CSS | 4.1.x with `@tailwindcss/postcss` | New app; do not inherit the dashboard's Tailwind 3 config |
+| Tailwind CSS | 4.3.x with `@tailwindcss/postcss` | Tokens re-implemented from doc 08; dashboard components ported selectively |
 | `@stellar/stellar-sdk` | 17.5.x | `rpc.Server`, `Contract`, `scValToNative`, `authorizeEntry` |
 | `@creit.tech/stellar-wallets-kit` | **2.8.0 (pinned exact)** | V2 API is stable; V3 is `3.0.0-beta.2` and MUST NOT be used during the hackathon |
 | `@tanstack/react-query` | 5.x | Polling + mutations + optimistic refresh |

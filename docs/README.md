@@ -56,6 +56,7 @@ list and the final checklist. [`00`](00-product-vision.md) has the narrative and
 | 13 | [`13-security-and-compliance.md`](13-security-and-compliance.md) | threat model, auth matrix, admin powers, regulatory posture, disclosure | ✅ |
 | 14 | [`14-build-playbook.md`](14-build-playbook.md) | ordered AP-### task cards with commands and acceptance criteria | ✅ |
 | 15 | [`15-glossary-and-references.md`](15-glossary-and-references.md) | glossary, verified facts, sources, unverified items | ✅ |
+| 16 | [`16-implementation-status.md`](16-implementation-status.md) | built vs simulated, fixture-mode data flow, chain seam | ✅ |
 
 ---
 

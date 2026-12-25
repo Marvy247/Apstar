@@ -54,7 +54,7 @@ Steps:
 
 1. `pnpm-workspace.yaml` with `apps/*`, `packages/*`; root `package.json` scripts:
    `dev`, `build`, `typecheck`, `lint`, `test`, `e2e`, `verify`, `indexer:once`.
-2. Create `apps/web` (Next 16.5.x, React 19, TypeScript 5.9 strict, Tailwind 4.1 via `@tailwindcss/postcss`).
+2. Create `apps/web` (Next 16.5.3, React 19.3.1, TypeScript 5.9 strict, Tailwind 4.3.5 via `@tailwindcss/postcss`).
    **Pin exact versions** for `next`, `react`, `react-dom`, `@stellar/stellar-sdk`, `@creit.tech/stellar-wallets-kit`
    (2.8.0).
 3. Add `apps/web/app/globals.css` with the `@theme` tokens from doc 08 §9; `layout.tsx` with Geist fonts and metadata.

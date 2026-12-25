@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+.next/
+out/
+dist/
+build/
+target/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+!.env.local.example
+
+# generated / local
+*.log
+.DS_Store
+apps/web/next-env.d.ts
+deployments/*.local.json
+evidence/*.local.json
+playwright-report/
+test-results/

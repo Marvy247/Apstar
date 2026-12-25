@@ -50,13 +50,41 @@ Everything the demo claims has a transaction hash in `evidence/evidence.json`, r
 | --- | --- |
 | Research (ecosystem, competition, concept scoring, delivery plan) | ✅ complete — `stellar-hackathon-project-research/` |
 | Implementation specification (this doc set) | ✅ complete — `docs/` |
-| `apstar_desk` / `apstar_oracle` contracts | ⏳ not started |
-| Indexer, API, web app | ⏳ not started |
-| Testnet deployment + evidence | ⏳ not started |
-| UI reference / design source | `dashboard/` (template to mine for layout, tokens and components) |
+| Web app (`apps/web`, Next 16 · React 19 · Tailwind 4) | ✅ implemented in fixture mode — all seven routes |
+| Read APIs (`/api/book`, `/trades`, `/trades/[id]`, `/stats`, `/nav`, `/issuer`, `/verify`, `/health`) | ✅ fixture-backed, zod-shaped |
+| `apstar_desk` / `apstar_oracle` contracts | ⏳ next — specs frozen in `docs/03` / `docs/04` |
+| Indexer + Postgres | ⏳ API routes serve fixtures until AP-033…AP-038 |
+| Testnet deployment + evidence | ⏳ `/verify` shows an honest pre-deployment state |
+| UI template | `dashboard/` — ported into `apps/web`, kept as the design source |
 
 The build is driven by [`docs/14-build-playbook.md`](docs/14-build-playbook.md): numbered task cards with commands,
-files, acceptance criteria and definition-of-done. Start there.
+files, acceptance criteria and definition-of-done. Start there. What is actually built versus simulated is recorded in
+[`docs/16-implementation-status.md`](docs/16-implementation-status.md).
+
+---
+
+## Run the app
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:3000
+pnpm typecheck
+pnpm lint
+pnpm build
+```
+
+| Route | What it does |
+| --- | --- |
+| `/` | Product narrative, live fixture book preview, compliance and proof sections |
+| `/desk` | Offer book with filters, collateral/interest previews and post/open dialogs |
+| `/blotter` | Positions, needs-action queue, holds and close-out state |
+| `/trades/[id]` | Repo detail: `quote()` metrics, NAV chart, terms, event timeline, action panel |
+| `/issuer` | Flags, authorization table (account vs contract), NAV publish, holds |
+| `/transparency` | NAV history, data sources, deployment facts |
+| `/verify` | Pre-deployment honesty: contracts pending, evidence empty, reproduce commands |
+
+The app runs in **fixture mode** by default (`NEXT_PUBLIC_DATA_SOURCE=fixture`); every data screen shows a
+"Demo data — contracts are not deployed" banner. No transaction is ever signed or sent yet.
 
 ---
 
@@ -81,6 +109,7 @@ files, acceptance criteria and definition-of-done. Start there.
 | [`docs/13-security-and-compliance.md`](docs/13-security-and-compliance.md) | Threat model, auth matrix, invariants, regulatory positioning |
 | [`docs/14-build-playbook.md`](docs/14-build-playbook.md) | Ordered AP-### task cards: the executable build plan |
 | [`docs/15-glossary-and-references.md`](docs/15-glossary-and-references.md) | Glossary, verified facts, sources, unverified items |
+| [`docs/16-implementation-status.md`](docs/16-implementation-status.md) | What is built, what is simulated, and the chain integration seam |
 
 ---
 
