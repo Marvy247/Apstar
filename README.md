@@ -52,7 +52,8 @@ Everything the demo claims has a transaction hash in `evidence/evidence.json`, r
 | Implementation specification (this doc set) | ✅ complete — `docs/` |
 | Web app (`apps/web`, Next 16 · React 19 · Tailwind 4) | ✅ implemented in fixture mode — all seven routes |
 | Read APIs (`/api/book`, `/trades`, `/trades/[id]`, `/stats`, `/nav`, `/issuer`, `/verify`, `/health`) | ✅ fixture-backed, zod-shaped |
-| `apstar_desk` / `apstar_oracle` contracts | ⏳ next — specs frozen in `docs/03` / `docs/04` |
+| `apstar_desk` / `apstar_oracle` contracts | ✅ written in `contracts/` (soroban-sdk 30.1.0) — uncompiled in this sandbox |
+| Contract tests | ✅ 50 tests written (37 desk + 13 oracle; `cargo test --workspace`, not yet run) |
 | Indexer + Postgres | ⏳ API routes serve fixtures until AP-033…AP-038 |
 | Testnet deployment + evidence | ⏳ `/verify` shows an honest pre-deployment state |
 | UI template | `dashboard/` — ported into `apps/web`, kept as the design source |
@@ -71,6 +72,10 @@ pnpm dev          # http://localhost:3000
 pnpm typecheck
 pnpm lint
 pnpm build
+
+# contracts (requires Rust + stellar-cli)
+cargo test --workspace
+stellar contract build
 ```
 
 | Route | What it does |
