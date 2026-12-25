@@ -1,3 +1,5 @@
+//! Admin entrypoints: config, registries, fee, params, pause and upgrade.
+
 use soroban_sdk::{panic_with_error, token, Address, BytesN, ContractExecutable, Env};
 
 use crate::errors::Error;

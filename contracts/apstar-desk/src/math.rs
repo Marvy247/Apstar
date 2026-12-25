@@ -1,3 +1,5 @@
+//! Checked I256 money math for collateral, accrual, margin and close-out (docs/02 §5).
+
 use soroban_sdk::{Env, I256};
 
 use crate::errors::Error;

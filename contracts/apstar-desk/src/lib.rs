@@ -1,5 +1,6 @@
 #![no_std]
 #![allow(clippy::too_many_arguments)]
+//! Apstar term-repo desk: offers, atomic DvP open, margin, holds and close-out.
 
 use soroban_sdk::{contract, contractimpl, token, Address, BytesN, Env, Vec};
 

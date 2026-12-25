@@ -1,3 +1,5 @@
+//! Issuer authorization checks against Stellar Asset Contracts.
+
 use soroban_sdk::{token, Address, Env};
 
 use crate::errors::Error;

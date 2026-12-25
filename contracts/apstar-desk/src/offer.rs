@@ -1,3 +1,5 @@
+//! Offer posting, escrow and cancellation.
+
 use soroban_sdk::{token, Address, Env};
 
 use crate::admin::require_not_paused;

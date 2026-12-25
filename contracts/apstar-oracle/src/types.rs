@@ -1,3 +1,5 @@
+//! Oracle types, constants and event payloads.
+
 use soroban_sdk::{contractevent, contracttype, Address, Symbol};
 
 /// Cap on registered assets (doc 04 §2).

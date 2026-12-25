@@ -1,3 +1,5 @@
+//! Trade lifecycle: open, close, margin, top-up, roll, default and hold release.
+
 use soroban_sdk::{token, Address, Env, Vec};
 
 use crate::admin::require_not_paused;

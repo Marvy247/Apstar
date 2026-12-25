@@ -1,3 +1,5 @@
+//! SEP-40 consumer client and NAV freshness checks.
+
 use soroban_sdk::{contractclient, Address, Env};
 
 use crate::errors::Error;

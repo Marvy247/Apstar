@@ -1,5 +1,6 @@
 #![no_std]
 #![allow(clippy::too_many_arguments, clippy::collapsible_if)]
+//! Apstar demo SEP-40 NAV oracle.
 
 use soroban_sdk::{
     contract, contractimpl, panic_with_error, Address, BytesN, ContractExecutable, Env, Symbol, Vec,

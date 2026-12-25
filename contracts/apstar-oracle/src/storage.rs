@@ -1,3 +1,5 @@
+//! Oracle storage helpers and TTL bumps.
+
 use soroban_sdk::{panic_with_error, Env, Vec};
 
 use crate::errors::Error;

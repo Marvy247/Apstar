@@ -1,3 +1,5 @@
+//! Oracle error enum; codes are frozen by docs/04 §5.
+
 use soroban_sdk::contracterror;
 
 /// Oracle errors. Codes are frozen by doc 04 §5; append only.

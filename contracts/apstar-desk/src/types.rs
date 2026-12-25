@@ -1,3 +1,5 @@
+//! Desk types, constants, storage keys and event payloads.
+
 use soroban_sdk::{contractevent, contracttype, Address, BytesN, Symbol, Vec};
 
 // ---------------------------------------------------------------------------

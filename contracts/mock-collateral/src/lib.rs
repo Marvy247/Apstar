@@ -1,4 +1,5 @@
 #![no_std]
+//! Test token with no `authorized()` entrypoint.
 
 use soroban_sdk::{contract, contracterror, contractimpl, contracttype, panic_with_error, Address, Env};
 

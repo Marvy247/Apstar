@@ -1,3 +1,5 @@
+//! Desk error enum; codes are frozen by docs/02 §9.
+
 use soroban_sdk::contracterror;
 
 /// Desk error codes, frozen by docs/02 §9. Append only; the UI maps the
