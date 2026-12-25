@@ -151,7 +151,7 @@ DESK_ID=$(stellar contract deploy \
   --admin "$DEPLOYER_G" \
   --fee_bps 1000 \
   --fee_recipient "$FEE_RECIPIENT_G" \
-  --params "{\"max_nav_age_secs\":129600,\"grace_secs\":60,\"margin_deadline_secs\":3600,\"hold_timeout_secs\":2592000,\"min_accrual_secs\":86400,\"min_principal\":100000000}" \
+  --params "{\"max_nav_age_secs\":129600,\"grace_secs\":60,\"margin_deadline_secs\":3600,\"hold_timeout_secs\":2592000,\"min_accrual_secs\":86400,\"min_principal\":\"100000000\"}" \
   | tail -n1)
 
 echo "$ORACLE_ID $DESK_ID"
@@ -159,8 +159,11 @@ echo "$ORACLE_ID $DESK_ID"
 
 Notes:
 
-- Constructor arguments come **after** `--`. Structs are passed as JSON; enums as `{"other":"TBILL"}` or
-  `{"stellar":"C..."}`.
+- Constructor arguments come **after** `--`. Structs are passed as JSON with `i128`/`u128` fields as strings
+  (for example `"min_principal":"100000000"`); enums use capitalized variant names, e.g. `{"Other":"TBILL"}` or
+  `{"Stellar":"C..."}`.
+- With `stellar-cli` v30, reads also need `--source <key>` (for example `--source apstar-deployer`), and the tx hash is
+  printed on stderr — capture `2>&1` when parsing deploy output.
 - The demo uses `grace_secs: 60` so the default scene can be recorded in real time; production guidance is 3,600.
 - Record the deploy tx hashes from the CLI output (or query them) for evidence.
 - Compute wasm hashes for the manifest:
@@ -182,7 +185,7 @@ stellar contract invoke --id "$DESK_ID" --source deployer --network testnet -- \
   set_collateral --admin "$DEPLOYER_G" \
   --token "$TBILL_SAC" \
   --oracle "$ORACLE_ID" \
-  --asset '{"other":"TBILL"}' \
+  --asset '{"Other":"TBILL"}' \
   --maintenance_bps 100 \
   --max_haircut_bps 1000 \
   --max_nav_age_secs 0 \
@@ -190,9 +193,9 @@ stellar contract invoke --id "$DESK_ID" --source deployer --network testnet -- \
 
 # Register the TBILL asset on the oracle and publish the first NAV
 stellar contract invoke --id "$ORACLE_ID" --source issuer --network testnet -- \
-  register_asset --admin "$ISSUER_G" --asset '{"other":"TBILL"}'
+  register_asset --admin "$ISSUER_G" --asset '{"Other":"TBILL"}'
 stellar contract invoke --id "$ORACLE_ID" --source issuer --network testnet -- \
-  set_price --admin "$ISSUER_G" --asset '{"other":"TBILL"}' \
+  set_price --admin "$ISSUER_G" --asset '{"Other":"TBILL"}' \
   --price 100000000000000 --timestamp "$(date +%s)"
 ```
 
@@ -205,7 +208,7 @@ If the CLI rejects an enum/struct argument, use the generated TypeScript binding
 stellar contract invoke --id "$TBILL_SAC" --source issuer --network testnet -- \
   set_authorized --id "$DESK_ID" --authorize true
 
-stellar contract invoke --id "$TBILL_SAC" --network testnet -- authorized --id "$DESK_ID"
+stellar contract invoke --id "$TBILL_SAC" --source deployer --network testnet -- authorized --id "$DESK_ID"
 # true
 ```
 
@@ -352,9 +355,9 @@ you did not observe; regenerate after any redeploy.
 
 ```bash
 # 1. Contracts respond
-stellar contract invoke --id "$DESK_ID" --network testnet -- version
-stellar contract invoke --id "$DESK_ID" --network testnet -- get_config
-stellar contract invoke --id "$ORACLE_ID" --network testnet -- lastprice --asset '{"other":"TBILL"}'
+stellar contract invoke --id "$DESK_ID" --source apstar-deployer --network testnet -- version
+stellar contract invoke --id "$DESK_ID" --source apstar-deployer --network testnet -- get_config
+stellar contract invoke --id "$ORACLE_ID" --source apstar-deployer --network testnet -- lastprice --asset '{"Other":"TBILL"}'
 
 # 2. API and app
 curl -s "$APP_URL/api/health" | jq

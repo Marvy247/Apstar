@@ -1,0 +1,74 @@
+{
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "params": {
+    "feeBps": 1000,
+    "maxNavAgeSecs": 129600,
+    "graceSecs": 60,
+    "marginDeadlineSecs": 3600,
+    "holdTimeoutSecs": 2592000,
+    "minAccrualSecs": 86400
+  },
+  "feeds": {
+    "production": {
+      "provider": "RedStone/Reflector",
+      "verified": false,
+      "note": "resolve and verify before use"
+    },
+    "demo": {
+      "oracle": "CBZ5X6LDTW7B25MSITGWTNRQRPJX4MCBK2B7LSTM7NEY7TGZVNB6UEPW",
+      "asset": {
+        "other": "TBILL"
+      },
+      "decimals": 14,
+      "resolution": 300
+    }
+  },
+  "roles": {
+    "issuer": "GAQYZ62VU57MMWNVBXZMBXPRS6VPPE7SPTGT6F4DWYYSPDNRGZOMMZ4B",
+    "cashIssuer": "GAZJW5R5HZX3T2MPQYIVVU7CCSKXV23JHIZA62HIILKGHC7V6YNIU34S",
+    "deployer": "GBXC4B5NVZ2ILXK5IXSLU62VBFMSCVXTDPWQRJFNY7PGGC5CCUREG4WU",
+    "lender": "GBXKRVVE2VU63DMK34XNGPSDU4IFDZ34L3SJBF4ZNJH74UILCSJOIUYV",
+    "borrower": "GDYYUU6ZPESM7BF7WVW6RF5KOLCFERTBWEKJ6SGTTFX7R5BHSUUS5N3M",
+    "feeRecipient": "GDJI67EWGLNV2JOOUXX76GABO6BL4K447OALVPV34MIQQNORB6TSXINL"
+  },
+  "assets": {
+    "TBILL": {
+      "code": "TBILL",
+      "issuer": "GAQYZ62VU57MMWNVBXZMBXPRS6VPPE7SPTGT6F4DWYYSPDNRGZOMMZ4B",
+      "sac": "CDH5EF7AG4EB2GSDF7KWXAN6Y4WC755PRJJZ2REYVY2MNXHYXECMXN45",
+      "flags": 11,
+      "decimals": 7
+    },
+    "TUSDC": {
+      "code": "TUSDC",
+      "issuer": "GAZJW5R5HZX3T2MPQYIVVU7CCSKXV23JHIZA62HIILKGHC7V6YNIU34S",
+      "sac": "CBNGH7APHBJHYG7J7SAO5QLOVYBLF6NDZZ5YRYERDWZX4ORFVPX6O7UY",
+      "flags": 0,
+      "decimals": 7
+    }
+  },
+  "mintTxs": {
+    "borrower.TBILL": "90fb3794f9c5f7ce3bff10827f3e2153838700de325388ed5fd23ca2b6ae6453",
+    "lender.TBILL": "b7900beb9b3b92307700734b7860936c8e45220a8ff402b6fca96688768bc9e6",
+    "lender.TUSDC": "0010a0774dde2bf2487534b5d120a0da1f53ebca5f5f9acfe30add07add6ea84",
+    "feeRecipient.TUSDC": "f6252630965c18ed94c1ee1dfe7003f1b113e60e818758ae21b2d9377488d390",
+    "borrower.TUSDC": "a02d05d7667020553d57f0be36d677e4aef48f3e7392162d9bbfb5b2ce0fabe7"
+  },
+  "deployedAt": "2026-12-25T23:42:29.902Z",
+  "contracts": {
+    "oracle": {
+      "id": "CBZ5X6LDTW7B25MSITGWTNRQRPJX4MCBK2B7LSTM7NEY7TGZVNB6UEPW",
+      "alias": "apstar_oracle",
+      "wasmHash": "ea244ca0c4a46dc12d048dfb93168f9e5a84fb85c556011dfde285564095c2e7",
+      "deployTx": "7e8912b6a97b5f3b82c6cd2c69c9a61202059a08d31d75db231ae6bcffa948e1"
+    },
+    "desk": {
+      "id": "CAS3GP3O4V6GO5PX33HKMIA65XETAXTTHPKXVS2IHVHXSWWO7MJYL4NO",
+      "alias": "apstar_desk",
+      "wasmHash": "5483a97b93f1ecc04be67c408db0442952b9a2b5a5add4046973fb637a1d292c",
+      "deployTx": "9e5d00b9a9012d8a962d26bea248ea12666dfee32e4e423d0da3591b7956962d"
+    }
+  },
+  "deployLedger": 6443697
+}

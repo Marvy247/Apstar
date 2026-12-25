@@ -7,6 +7,20 @@
     "build": "pnpm --filter @apstar/web build",
     "start": "pnpm --filter @apstar/web start",
     "typecheck": "pnpm --filter @apstar/web typecheck",
-    "lint": "pnpm --filter @apstar/web lint"
+    "lint": "pnpm --filter @apstar/web lint",
+    "bootstrap": "bash scripts/bootstrap-accounts.sh",
+    "issue-assets": "tsx scripts/issue-assets.ts",
+    "check-assets": "tsx scripts/check-assets.ts",
+    "check-deployment": "tsx scripts/check-deployment.ts",
+    "verify:setup": "pnpm check-assets && pnpm check-deployment",
+    "deploy-testnet": "bash scripts/deploy-testnet.sh"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "tsx": "^4.20.3",
+    "typescript": "^5.9.3"
   }
 }

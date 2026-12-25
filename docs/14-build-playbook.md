@@ -173,8 +173,8 @@ Steps:
 Steps:
 
 1. Deploy both SACs with `stellar contract asset deploy --asset "CODE:ISSUER"`.
-2. Mint via issuer payments (classic): from the TBILL issuer — borrower 500,000, lender 100,000, desk dust 20,000;
-   from the cash issuer — lender 1,000,000 TUSDC, fee recipient 10,000, borrower 5,000.
+2. Mint via issuer payments (classic): from the TBILL issuer — borrower 500,000, lender 100,000; from the cash issuer —
+   lender 1,000,000 TUSDC, fee recipient 10,000, borrower 5,000. The desk starts at 0 (doc 05 §7).
 3. Write `assets` (code, issuer, sac, flags, decimals) into the manifest.
 4. Assert balances after minting; fail with the delta if wrong.
 
@@ -243,7 +243,7 @@ from a tiny test contract or the desk fixture.
 Steps:
 
 1. Deploy with `--admin $ISSUER_G --decimals 14 --resolution 300 --max_move_bps 0 --max_history 288`.
-2. `register_asset({"other":"TBILL"})`; `set_price(100000000000000, now)`.
+2. `register_asset({"Other":"TBILL"})`; `set_price(100000000000000, now)` (CLI v30 enum format).
 3. Record oracle ID, wasm hash, deploy tx and price tx in the manifest/evidence.
 4. Verify with `lastprice` and `decimals`.
 

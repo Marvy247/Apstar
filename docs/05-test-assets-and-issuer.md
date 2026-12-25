@@ -78,7 +78,7 @@ All secrets live in **`.env.local`** (git-ignored) and are generated during setu
    stellar contract invoke --id $TBILL_SAC --source $ISSUER --network testnet -- \
      set_authorized --id $DESK_ID --authorize true
 7. Mint demo balances (an issuer payment is the classic-asset mint):
-   from the TBILL issuer: 500,000 TBILL → borrower, 100,000 TBILL → lender, 20,000 TBILL → desk (dust for tests)
+   from the TBILL issuer: 500,000 TBILL → borrower, 100,000 TBILL → lender (desk starts at 0; see §7)
    from the cash issuer:  1,000,000 TUSDC → lender, 10,000 TUSDC → fee recipient, 5,000 TUSDC → borrower
 8. Write deployments/testnet.json:
    { assets: { TBILL: { code, issuer, sac, flags: 11 }, TUSDC: { code, issuer, sac } },

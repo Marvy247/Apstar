@@ -1,0 +1,38 @@
+{
+  "network": "testnet",
+  "generatedAt": "2026-12-26T00:00:00Z",
+  "contracts": [
+    {
+      "alias": "apstar_oracle",
+      "id": "CBZ5X6LDTW7B25MSITGWTNRQRPJX4MCBK2B7LSTM7NEY7TGZVNB6UEPW",
+      "wasmHash": "ea244ca0c4a46dc12d048dfb93168f9e5a84fb85c556011dfde285564095c2e7",
+      "deployTx": "7e8912b6a97b5f3b82c6cd2c69c9a61202059a08d31d75db231ae6bcffa948e1"
+    },
+    {
+      "alias": "apstar_desk",
+      "id": "CAS3GP3O4V6GO5PX33HKMIA65XETAXTTHPKXVS2IHVHXSWWO7MJYL4NO",
+      "wasmHash": "5483a97b93f1ecc04be67c408db0442952b9a2b5a5add4046973fb637a1d292c",
+      "deployTx": "9e5d00b9a9012d8a962d26bea248ea12666dfee32e4e423d0da3591b7956962d"
+    }
+  ],
+  "transactions": [
+    {
+      "key": "publish_nav",
+      "txHash": "d78e2b7b5769276e5a14cab7766c9c89d3e4f1640c072dfc872a890163fea205",
+      "description": "Publish initial NAV 1.0000 (100000000000000 at 14 decimals) for TBILL",
+      "expect": ["price_set"]
+    },
+    {
+      "key": "post_offer",
+      "txHash": "d6a18f0058ddc70574451e81bc2961772073f75026f7251853086302a45d84ed",
+      "description": "Lender posts offer #1: 100,000 TUSDC for TBILL, 5.25% fixed, 200 bps haircut, 7-day term",
+      "expect": ["offer_posted", "transfer"]
+    },
+    {
+      "key": "open_atomic_dvp",
+      "txHash": "1f3f122b00ee5c5eb0c2f22bb050c50430000fb14c7d5eb677910100e523ac11",
+      "description": "Atomic open trade #1: 102,000 TBILL in, 100,000 TUSDC out",
+      "expect": ["trade_opened", "transfer"]
+    }
+  ]
+}

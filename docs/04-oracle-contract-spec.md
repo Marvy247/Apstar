@@ -270,13 +270,13 @@ so no wallet juggling is needed during the video:
 # scripts/run-demo.sh excerpt
 stellar contract invoke --id "$ORACLE_ID" --source "$ISSUER" --network testnet -- \
   set_price \
-  --asset '{"other":"TBILL"}' \
+  --asset '{"Other":"TBILL"}' \
   --price 100000000000000 \
   --timestamp "$(date +%s)"
 
 # NAV shock for the margin-call scene
 stellar contract invoke --id "$ORACLE_ID" --source "$ISSUER" --network testnet -- \
-  set_price --asset '{"other":"TBILL"}' --price 97000000000000 --timestamp "$(date +%s)"
+  set_price --asset '{"Other":"TBILL"}' --price 97000000000000 --timestamp "$(date +%s)"
 ```
 
 The issuer console UI performs the same call from a connected wallet (the oracle admin), showing the price, timestamp
