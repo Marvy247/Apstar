@@ -5,6 +5,7 @@ use crate::types::{Asset, CollateralConfig, PriceData};
 
 /// Minimal SEP-40 consumer surface. The same generated client works against
 /// `apstar_oracle`, Reflector or RedStone because only these two calls are made.
+#[allow(dead_code)]
 #[contractclient(name = "Sep40Client")]
 pub trait Sep40 {
     fn decimals(env: Env) -> u32;

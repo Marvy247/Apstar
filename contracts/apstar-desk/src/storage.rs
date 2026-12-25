@@ -8,7 +8,6 @@ pub const THIRTY_DAYS: u64 = 30 * 86_400;
 pub const NINETY_DAYS: u64 = 90 * 86_400;
 pub const SIXTY_DAYS: u64 = 60 * 86_400;
 pub const HALF_YEAR: u64 = 180 * 86_400;
-pub const YEAR: u64 = 365 * 86_400;
 
 pub fn secs_to_ledgers(secs: u64) -> u32 {
     (secs / LEDGER_SECS).max(1).min(u32::MAX as u64) as u32
@@ -19,7 +18,10 @@ pub fn secs_to_ledgers(secs: u64) -> u32 {
 // ---------------------------------------------------------------------------
 
 pub fn config(env: &Env) -> Config {
-    env.storage().instance().get(&DataKey::Config).unwrap_or_else(|| panic_with_error!(env, Error::NotInitialized))
+    env.storage()
+        .instance()
+        .get(&DataKey::Config)
+        .unwrap_or_else(|| panic_with_error!(env, Error::NotInitialized))
 }
 
 pub fn set_config(env: &Env, config: &Config) {

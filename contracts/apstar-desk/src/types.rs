@@ -1,4 +1,4 @@
-use soroban_sdk::{contracttype, Address, BytesN, Symbol, Vec};
+use soroban_sdk::{contractevent, contracttype, Address, BytesN, Symbol, Vec};
 
 // ---------------------------------------------------------------------------
 // Constants (docs/02 §6.1)
@@ -260,7 +260,7 @@ pub struct Reconcile {
 // Events (docs/02 §10). Payloads are typed structs so bindings stay useful.
 // ---------------------------------------------------------------------------
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "initialized"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Initialized {
     pub admin: Address,
@@ -269,7 +269,7 @@ pub struct Initialized {
     pub max_nav_age_secs: u64,
 }
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "cash_set"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CashSet {
     pub token: Address,
@@ -277,7 +277,7 @@ pub struct CashSet {
     pub enabled: bool,
 }
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "collateral_set"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CollateralSet {
     pub token: Address,
@@ -288,7 +288,7 @@ pub struct CollateralSet {
     pub enabled: bool,
 }
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "offer_posted"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct OfferPosted {
     pub offer_id: u64,
@@ -303,7 +303,7 @@ pub struct OfferPosted {
     pub expiry_ts: u64,
 }
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "offer_cancelled"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct OfferCancelled {
     pub offer_id: u64,
@@ -311,7 +311,7 @@ pub struct OfferCancelled {
     pub refund: i128,
 }
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "trade_opened"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TradeOpened {
     pub trade_id: u64,
@@ -326,7 +326,7 @@ pub struct TradeOpened {
     pub maturity_ts: u64,
 }
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "margin_called"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MarginCalled {
     pub trade_id: u64,
@@ -335,7 +335,7 @@ pub struct MarginCalled {
     pub deadline_ts: u64,
 }
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "collateral_topped"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CollateralTopped {
     pub trade_id: u64,
@@ -344,7 +344,7 @@ pub struct CollateralTopped {
     pub ratio_bps: u32,
 }
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "trade_closed"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TradeClosed {
     pub trade_id: u64,
@@ -355,7 +355,7 @@ pub struct TradeClosed {
     pub holds: u32,
 }
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "trade_rolled"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TradeRolled {
     pub trade_id: u64,
@@ -366,7 +366,7 @@ pub struct TradeRolled {
     pub maturity_ts: u64,
 }
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "trade_defaulted"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct TradeDefaulted {
     pub trade_id: u64,
@@ -378,7 +378,7 @@ pub struct TradeDefaulted {
     pub holds: u32,
 }
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "hold_released"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HoldReleased {
     pub trade_id: u64,
@@ -388,14 +388,14 @@ pub struct HoldReleased {
     pub fallback_used: bool,
 }
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "fee_set"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FeeSet {
     pub fee_bps: u32,
     pub fee_recipient: Address,
 }
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "params_set"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ParamsSet {
     pub max_nav_age_secs: u64,
@@ -405,13 +405,13 @@ pub struct ParamsSet {
     pub min_accrual_secs: u64,
 }
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "paused"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PausedChanged {
     pub paused: bool,
 }
 
-#[contracttype]
+#[contractevent(topics = ["apstar", "upgraded"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Upgraded {
     pub new_wasm_hash: BytesN<32>,

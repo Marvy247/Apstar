@@ -46,7 +46,7 @@ fn floor_div(env: &Env, num: I256, den: I256) -> Result<i128, Error> {
     narrow(div(num, den)?)
 }
 
-pub fn pow10(env: &Env, exp: u32) -> Result<i128, Error> {
+pub fn pow10(_env: &Env, exp: u32) -> Result<i128, Error> {
     if exp > 30 {
         return Err(Error::MathOverflow);
     }
@@ -153,9 +153,8 @@ pub fn accrual(
         return Err(Error::InvalidAmount);
     }
     let effective = elapsed.max(min_accrual_secs);
-    let rate_secs = i(env, rate_bps as i128)
-        .checked_mul(&i(env, effective as i128))
-        .ok_or(Error::MathOverflow)?;
+    let rate_secs =
+        i(env, rate_bps as i128).checked_mul(&i(env, effective as i128)).ok_or(Error::MathOverflow)?;
     let rate_secs = narrow(rate_secs)?;
     let interest = mul_div_floor(env, principal, rate_secs, BPS_DENOM * SECONDS_PER_YEAR_ACTUAL_360)?;
     let fee = mul_div_floor(env, interest, fee_bps as i128, BPS_DENOM)?;

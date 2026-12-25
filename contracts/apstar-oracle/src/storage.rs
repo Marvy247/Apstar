@@ -14,7 +14,10 @@ pub fn secs_to_ledgers(secs: u64) -> u32 {
 }
 
 pub fn config(env: &Env) -> OracleConfig {
-    env.storage().instance().get(&DataKey::Config).unwrap_or_else(|| panic_with_error!(env, Error::NotInitialized))
+    env.storage()
+        .instance()
+        .get(&DataKey::Config)
+        .unwrap_or_else(|| panic_with_error!(env, Error::NotInitialized))
 }
 
 pub fn set_config(env: &Env, config: &OracleConfig) {

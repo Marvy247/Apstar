@@ -1,15 +1,15 @@
 use soroban_sdk::{token, Address, Env, Vec};
 
-use crate::admin::{require_not_paused, topics};
+use crate::admin::require_not_paused;
 use crate::compliance;
 use crate::errors::Error;
 use crate::math;
 use crate::oracle;
 use crate::storage;
 use crate::types::{
-    CollateralConfig, Hold, HoldReason, HoldReleased, MarginCalled, Quote, Trade, TradeClosed,
-    TradeDefaulted, TradeOpened, TradeRolled, TradeStatus, CollateralTopped, MAX_AMOUNT,
-    MAX_RATE_BPS, MAX_TERM_SECS, MIN_TERM_SECS,
+    CollateralConfig, CollateralTopped, Hold, HoldReason, HoldReleased, MarginCalled, Quote, Trade,
+    TradeClosed, TradeDefaulted, TradeOpened, TradeRolled, TradeStatus, MAX_AMOUNT, MAX_RATE_BPS,
+    MAX_TERM_SECS, MIN_TERM_SECS,
 };
 
 // ---------------------------------------------------------------------------
@@ -44,8 +44,7 @@ pub fn open(env: &Env, borrower: Address, offer_id: u64, principal: i128) -> Res
     if !cash.enabled {
         return Err(Error::CashNotEligible);
     }
-    let collateral =
-        storage::collateral(env, &offer.collateral_token).ok_or(Error::CollateralNotEligible)?;
+    let collateral = storage::collateral(env, &offer.collateral_token).ok_or(Error::CollateralNotEligible)?;
     if !collateral.enabled {
         return Err(Error::CollateralNotEligible);
     }
@@ -57,7 +56,8 @@ pub fn open(env: &Env, borrower: Address, offer_id: u64, principal: i128) -> Res
     }
 
     let price = oracle::fresh_price(env, &collateral, now, config.params.max_nav_age_secs)?;
-    let collateral_amount = math::collateral_required(env, 
+    let collateral_amount = math::collateral_required(
+        env,
         principal,
         offer.haircut_bps,
         &price,
@@ -112,21 +112,19 @@ pub fn open(env: &Env, borrower: Address, offer_id: u64, principal: i128) -> Res
     token::TokenClient::new(env, &trade.collateral_token).transfer(&borrower, &desk, &collateral_amount);
     token::TokenClient::new(env, &trade.cash_token).transfer(&desk, &borrower, &principal);
 
-    env.events().publish(
-        topics(env, "trade_opened"),
-        TradeOpened {
-            trade_id,
-            offer_id,
-            lender: trade.lender.clone(),
-            borrower,
-            principal,
-            collateral_amount,
-            nav: price.price,
-            rate_bps: trade.rate_bps,
-            haircut_bps: trade.haircut_bps,
-            maturity_ts: trade.maturity_ts,
-        },
-    );
+    TradeOpened {
+        trade_id,
+        offer_id,
+        lender: trade.lender.clone(),
+        borrower,
+        principal,
+        collateral_amount,
+        nav: price.price,
+        rate_bps: trade.rate_bps,
+        haircut_bps: trade.haircut_bps,
+        maturity_ts: trade.maturity_ts,
+    }
+    .publish(env);
     Ok(trade_id)
 }
 
@@ -146,7 +144,8 @@ pub fn close(env: &Env, borrower: Address, trade_id: u64) -> Result<(), Error> {
     }
 
     let now = env.ledger().timestamp();
-    let (interest, fee) = math::accrual(env, 
+    let (interest, fee) = math::accrual(
+        env,
         trade.principal,
         trade.rate_bps,
         config.fee_bps,
@@ -184,7 +183,11 @@ pub fn close(env: &Env, borrower: Address, trade_id: u64) -> Result<(), Error> {
         );
     }
 
-    token::TokenClient::new(env, &trade.cash_token).transfer(&borrower, &env.current_contract_address(), &debt);
+    token::TokenClient::new(env, &trade.cash_token).transfer(
+        &borrower,
+        env.current_contract_address(),
+        &debt,
+    );
     let lender_share = debt.checked_sub(fee).ok_or(Error::Overflow)?;
     token::TokenClient::new(env, &trade.cash_token).transfer(
         &env.current_contract_address(),
@@ -200,10 +203,8 @@ pub fn close(env: &Env, borrower: Address, trade_id: u64) -> Result<(), Error> {
     }
 
     let nav = current_nav(env, &trade.collateral_token);
-    env.events().publish(
-        topics(env, "trade_closed"),
-        TradeClosed { trade_id, principal: trade.principal, interest, fee, nav, holds: trade.holds.len() },
-    );
+    TradeClosed { trade_id, principal: trade.principal, interest, fee, nav, holds: trade.holds.len() }
+        .publish(env);
     Ok(())
 }
 
@@ -227,7 +228,8 @@ pub fn margin_call(env: &Env, lender: Address, trade_id: u64) -> Result<(), Erro
     let collateral = load_collateral(env, &trade.collateral_token)?;
     let now = env.ledger().timestamp();
     let price = oracle::fresh_price(env, &collateral, now, config.params.max_nav_age_secs)?;
-    let (interest, _) = math::accrual(env, 
+    let (interest, _) = math::accrual(
+        env,
         trade.principal,
         trade.rate_bps,
         config.fee_bps,
@@ -235,7 +237,8 @@ pub fn margin_call(env: &Env, lender: Address, trade_id: u64) -> Result<(), Erro
         config.params.min_accrual_secs,
     )?;
     let debt = trade.principal.checked_add(interest).ok_or(Error::Overflow)?;
-    let value = math::collateral_value(env, 
+    let value = math::collateral_value(
+        env,
         trade.collateral_amount,
         &price,
         trade.nav_decimals,
@@ -249,16 +252,12 @@ pub fn margin_call(env: &Env, lender: Address, trade_id: u64) -> Result<(), Erro
     let ratio = math::ratio_bps(env, value, debt)?;
 
     trade.status = TradeStatus::MarginCalled;
-    trade.margin_deadline_ts = now
-        .checked_add(config.params.margin_deadline_secs)
-        .ok_or(Error::Overflow)?;
+    trade.margin_deadline_ts = now.checked_add(config.params.margin_deadline_secs).ok_or(Error::Overflow)?;
     storage::set_trade(env, &trade, &config.params);
     storage::bump_instance(env);
 
-    env.events().publish(
-        topics(env, "margin_called"),
-        MarginCalled { trade_id, nav: price.price, ratio_bps: ratio, deadline_ts: trade.margin_deadline_ts },
-    );
+    MarginCalled { trade_id, nav: price.price, ratio_bps: ratio, deadline_ts: trade.margin_deadline_ts }
+        .publish(env);
     Ok(())
 }
 
@@ -283,7 +282,8 @@ pub fn top_up(env: &Env, borrower: Address, trade_id: u64, amount: i128) -> Resu
     let new_collateral = trade.collateral_amount.checked_add(amount).ok_or(Error::Overflow)?;
     trade.collateral_amount = new_collateral;
 
-    let (interest, _) = math::accrual(env, 
+    let (interest, _) = math::accrual(
+        env,
         trade.principal,
         trade.rate_bps,
         config.fee_bps,
@@ -291,7 +291,8 @@ pub fn top_up(env: &Env, borrower: Address, trade_id: u64, amount: i128) -> Resu
         config.params.min_accrual_secs,
     )?;
     let debt = trade.principal.checked_add(interest).ok_or(Error::Overflow)?;
-    let value = math::collateral_value(env, 
+    let value = math::collateral_value(
+        env,
         trade.collateral_amount,
         &price,
         trade.nav_decimals,
@@ -309,14 +310,12 @@ pub fn top_up(env: &Env, borrower: Address, trade_id: u64, amount: i128) -> Resu
 
     token::TokenClient::new(env, &trade.collateral_token).transfer(
         &borrower,
-        &env.current_contract_address(),
+        env.current_contract_address(),
         &amount,
     );
 
-    env.events().publish(
-        topics(env, "collateral_topped"),
-        CollateralTopped { trade_id, amount, collateral_amount: trade.collateral_amount, ratio_bps: ratio },
-    );
+    CollateralTopped { trade_id, amount, collateral_amount: trade.collateral_amount, ratio_bps: ratio }
+        .publish(env);
     Ok(())
 }
 
@@ -347,12 +346,13 @@ pub fn roll(
     if new_rate_bps > MAX_RATE_BPS {
         return Err(Error::InvalidParam);
     }
-    if new_term_secs < MIN_TERM_SECS || new_term_secs > MAX_TERM_SECS {
+    if !(MIN_TERM_SECS..=MAX_TERM_SECS).contains(&new_term_secs) {
         return Err(Error::TermOutOfBounds);
     }
 
     let now = env.ledger().timestamp();
-    let (interest, fee) = math::accrual(env, 
+    let (interest, fee) = math::accrual(
+        env,
         trade.principal,
         trade.rate_bps,
         config.fee_bps,
@@ -363,7 +363,8 @@ pub fn roll(
 
     let collateral = load_collateral(env, &trade.collateral_token)?;
     let price = oracle::fresh_price(env, &collateral, now, config.params.max_nav_age_secs)?;
-    let value = math::collateral_value(env, 
+    let value = math::collateral_value(
+        env,
         trade.collateral_amount,
         &price,
         trade.nav_decimals,
@@ -377,7 +378,7 @@ pub fn roll(
     if interest > 0 {
         token::TokenClient::new(env, &trade.cash_token).transfer(
             &borrower,
-            &env.current_contract_address(),
+            env.current_contract_address(),
             &interest,
         );
         let lender_share = interest.checked_sub(fee).ok_or(Error::Overflow)?;
@@ -408,17 +409,15 @@ pub fn roll(
     storage::set_trade(env, &trade, &config.params);
     storage::bump_instance(env);
 
-    env.events().publish(
-        topics(env, "trade_rolled"),
-        TradeRolled {
-            trade_id,
-            old_rate_bps: old_rate,
-            new_rate_bps,
-            interest_paid: interest,
-            fee_paid: fee,
-            maturity_ts: trade.maturity_ts,
-        },
-    );
+    TradeRolled {
+        trade_id,
+        old_rate_bps: old_rate,
+        new_rate_bps,
+        interest_paid: interest,
+        fee_paid: fee,
+        maturity_ts: trade.maturity_ts,
+    }
+    .publish(env);
     Ok(())
 }
 
@@ -455,7 +454,8 @@ pub fn claim_default(env: &Env, lender: Address, trade_id: u64) -> Result<(), Er
 
     let collateral = load_collateral(env, &trade.collateral_token)?;
     let price = oracle::fresh_price(env, &collateral, now, config.params.max_nav_age_secs)?;
-    let (interest, _) = math::accrual(env, 
+    let (interest, _) = math::accrual(
+        env,
         trade.principal,
         trade.rate_bps,
         config.fee_bps,
@@ -463,7 +463,8 @@ pub fn claim_default(env: &Env, lender: Address, trade_id: u64) -> Result<(), Er
         config.params.min_accrual_secs,
     )?;
     let debt = trade.principal.checked_add(interest).ok_or(Error::Overflow)?;
-    let (lender_units, excess) = math::default_split(env, 
+    let (lender_units, excess) = math::default_split(
+        env,
         trade.collateral_amount,
         debt,
         &price,
@@ -471,7 +472,8 @@ pub fn claim_default(env: &Env, lender: Address, trade_id: u64) -> Result<(), Er
         trade.collateral_decimals,
         trade.cash_decimals,
     )?;
-    let shortfall = math::shortfall_units(env, 
+    let shortfall = math::shortfall_units(
+        env,
         trade.collateral_amount,
         debt,
         &price,
@@ -483,8 +485,8 @@ pub fn claim_default(env: &Env, lender: Address, trade_id: u64) -> Result<(), Er
     // CEI: decide deliveries, persist the terminal state, then move value.
     let mut holds = trade.holds.clone();
     let desk = env.current_contract_address();
-    let lender_authorized = lender_units > 0
-        && compliance::is_authorized(env, &trade.collateral_token, &trade.lender);
+    let lender_authorized =
+        lender_units > 0 && compliance::is_authorized(env, &trade.collateral_token, &trade.lender);
     if lender_units > 0 && !lender_authorized {
         holds.push_back(new_hold(
             &trade.lender,
@@ -494,8 +496,8 @@ pub fn claim_default(env: &Env, lender: Address, trade_id: u64) -> Result<(), Er
             config.params.hold_timeout_secs,
         ));
     }
-    let borrower_authorized = excess > 0
-        && compliance::is_authorized(env, &trade.collateral_token, &trade.borrower);
+    let borrower_authorized =
+        excess > 0 && compliance::is_authorized(env, &trade.collateral_token, &trade.borrower);
     if excess > 0 && !borrower_authorized {
         holds.push_back(new_hold(
             &trade.borrower,
@@ -520,18 +522,16 @@ pub fn claim_default(env: &Env, lender: Address, trade_id: u64) -> Result<(), Er
         token::TokenClient::new(env, &trade.collateral_token).transfer(&desk, &trade.borrower, &excess);
     }
 
-    env.events().publish(
-        topics(env, "trade_defaulted"),
-        TradeDefaulted {
-            trade_id,
-            nav: price.price,
-            debt,
-            lender_collateral: lender_units,
-            borrower_excess: excess,
-            shortfall,
-            holds: trade.holds.len(),
-        },
-    );
+    TradeDefaulted {
+        trade_id,
+        nav: price.price,
+        debt,
+        lender_collateral: lender_units,
+        borrower_excess: excess,
+        shortfall,
+        holds: trade.holds.len(),
+    }
+    .publish(env);
     Ok(())
 }
 
@@ -564,10 +564,7 @@ pub fn release_hold(env: &Env, trade_id: u64, index: u32) -> Result<(), Error> {
         &hold.amount,
     );
 
-    env.events().publish(
-        topics(env, "hold_released"),
-        HoldReleased { trade_id, index, beneficiary: recipient, amount: hold.amount, fallback_used },
-    );
+    HoldReleased { trade_id, index, beneficiary: recipient, amount: hold.amount, fallback_used }.publish(env);
     Ok(())
 }
 
@@ -580,7 +577,8 @@ pub fn quote(env: &Env, trade_id: u64) -> Option<Quote> {
     let config = storage::config(env);
     let now = env.ledger().timestamp();
 
-    let (interest, fee) = math::accrual(env, 
+    let (interest, fee) = math::accrual(
+        env,
         trade.principal,
         trade.rate_bps,
         config.fee_bps,
@@ -605,7 +603,8 @@ pub fn quote(env: &Env, trade_id: u64) -> Option<Quote> {
             nav_age = now.saturating_sub(price.timestamp);
             let limit = oracle::max_age(&collateral, config.params.max_nav_age_secs);
             nav_stale = price.timestamp > now || nav_age > limit;
-            value = math::collateral_value(env, 
+            value = math::collateral_value(
+                env,
                 trade.collateral_amount,
                 &price,
                 trade.nav_decimals,
@@ -614,7 +613,8 @@ pub fn quote(env: &Env, trade_id: u64) -> Option<Quote> {
             )
             .unwrap_or(0);
             ratio = math::ratio_bps(env, value, debt).unwrap_or(0);
-            top_up = math::top_up_needed(env, 
+            top_up = math::top_up_needed(
+                env,
                 debt,
                 trade.maintenance_bps,
                 trade.collateral_amount,

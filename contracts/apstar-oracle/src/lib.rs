@@ -1,7 +1,9 @@
 #![no_std]
 #![allow(clippy::too_many_arguments, clippy::collapsible_if)]
 
-use soroban_sdk::{contract, contractimpl, panic_with_error, Address, BytesN, Env, IntoVal, Symbol, Val, Vec};
+use soroban_sdk::{
+    contract, contractimpl, panic_with_error, Address, BytesN, ContractExecutable, Env, Symbol, Vec,
+};
 
 mod errors;
 mod storage;
@@ -32,11 +34,9 @@ impl ApstarOracle {
         max_history: u32,
     ) {
         if decimals > MAX_DECIMALS
-            || resolution < MIN_RESOLUTION
-            || resolution > MAX_RESOLUTION
+            || !(MIN_RESOLUTION..=MAX_RESOLUTION).contains(&resolution)
             || max_move_bps > MAX_MOVE_BPS
-            || max_history < MIN_HISTORY
-            || max_history > MAX_HISTORY
+            || !(MIN_HISTORY..=MAX_HISTORY).contains(&max_history)
         {
             panic_with_error!(&env, Error::InvalidParam);
         }
@@ -71,8 +71,7 @@ impl ApstarOracle {
         st::set_assets(&env, assets);
         st::bump_instance(&env);
 
-        env.events()
-            .publish(topics(&env, "asset_registered"), AssetRegistered { asset });
+        AssetRegistered { asset }.publish(&env);
         Ok(())
     }
 
@@ -144,17 +143,10 @@ impl ApstarOracle {
             }
         }
 
-        st::set_series(
-            &env,
-            &asset,
-            &SeriesMeta { latest_ts, latest_price, count },
-        );
+        st::set_series(&env, &asset, &SeriesMeta { latest_ts, latest_price, count });
         st::bump_instance(&env);
 
-        env.events().publish(
-            topics(&env, "price_set"),
-            PriceSet { asset, price, timestamp: ts, source: Symbol::new(&env, "manual") },
-        );
+        PriceSet { asset, price, timestamp: ts, source: Symbol::new(&env, "manual") }.publish(&env);
         Ok(())
     }
 
@@ -167,7 +159,7 @@ impl ApstarOracle {
         config.max_move_bps = bps;
         st::set_config(&env, &config);
         st::bump_instance(&env);
-        env.events().publish(topics(&env, "max_move_set"), MaxMoveSet { bps });
+        MaxMoveSet { bps }.publish(&env);
         Ok(())
     }
 
@@ -177,16 +169,15 @@ impl ApstarOracle {
         config.admin = new_admin.clone();
         st::set_config(&env, &config);
         st::bump_instance(&env);
-        env.events()
-            .publish(topics(&env, "admin_changed"), AdminChanged { new_admin });
+        AdminChanged { new_admin }.publish(&env);
         Ok(())
     }
 
     pub fn upgrade(env: Env, admin: Address, new_wasm_hash: BytesN<32>) -> Result<(), Error> {
         require_admin(&env, &admin)?;
-        env.deployer().update_current_contract_wasm(new_wasm_hash.clone());
+        env.deployer().update_current_contract(ContractExecutable::Wasm(new_wasm_hash.clone()));
         st::bump_instance(&env);
-        env.events().publish(topics(&env, "upgraded"), Upgraded { new_wasm_hash });
+        Upgraded { new_wasm_hash }.publish(&env);
         Ok(())
     }
 
@@ -274,20 +265,4 @@ fn require_admin(env: &Env, admin: &Address) -> Result<(), Error> {
     }
     admin.require_auth();
     Ok(())
-}
-
-fn namespace(env: &Env) -> Symbol {
-    Symbol::new(env, "oracle")
-}
-
-fn evt(env: &Env, name: &str) -> Symbol {
-    Symbol::new(env, name)
-}
-
-/// `publish` accepts `Vec<Val>` as the topics list.
-fn topics(env: &Env, name: &str) -> Vec<Val> {
-    let mut topics = Vec::new(env);
-    topics.push_back(namespace(env).into_val(env));
-    topics.push_back(evt(env, name).into_val(env));
-    topics
 }

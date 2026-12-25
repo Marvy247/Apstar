@@ -1,4 +1,4 @@
-use soroban_sdk::{contracttype, Address, Symbol};
+use soroban_sdk::{contractevent, contracttype, Address, Symbol};
 
 /// Cap on registered assets (doc 04 §2).
 pub const MAX_ASSETS: u32 = 20;
@@ -68,13 +68,13 @@ pub enum DataKey {
     Point(Asset, u64),
 }
 
-#[contracttype]
+#[contractevent(topics = ["oracle", "asset_registered"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AssetRegistered {
     pub asset: Asset,
 }
 
-#[contracttype]
+#[contractevent(topics = ["oracle", "price_set"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PriceSet {
     pub asset: Asset,
@@ -83,19 +83,19 @@ pub struct PriceSet {
     pub source: Symbol,
 }
 
-#[contracttype]
+#[contractevent(topics = ["oracle", "max_move_set"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MaxMoveSet {
     pub bps: u32,
 }
 
-#[contracttype]
+#[contractevent(topics = ["oracle", "admin_changed"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AdminChanged {
     pub new_admin: Address,
 }
 
-#[contracttype]
+#[contractevent(topics = ["oracle", "upgraded"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Upgraded {
     pub new_wasm_hash: soroban_sdk::BytesN<32>,

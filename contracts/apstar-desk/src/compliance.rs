@@ -7,8 +7,8 @@ use crate::errors::Error;
 /// * `Ok(true)`  → recipient may receive the asset.
 /// * `Ok(false)` → issuer has not authorised the recipient.
 /// * `Err(_)`    → the token has no `authorized` entrypoint (not a SAC), so the
-///                 desk treats it as unrestricted. This is the documented
-///                 fail-open path for non-SAC tokens (docs/02 §8.1).
+///   desk treats it as unrestricted. This is the documented fail-open path for
+///   non-SAC tokens (docs/02 §8.1).
 ///
 /// Never panics: compliance must not be able to brick a repayment.
 pub fn is_authorized(env: &Env, token_addr: &Address, who: &Address) -> bool {

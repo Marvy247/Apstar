@@ -1,11 +1,10 @@
 use soroban_sdk::{token, Address, Env};
 
-use crate::admin::{require_not_paused, topics};
+use crate::admin::require_not_paused;
 use crate::errors::Error;
 use crate::storage;
 use crate::types::{
-    Offer, OfferCancelled, OfferPosted, OfferStatus, MAX_AMOUNT, MAX_RATE_BPS, MAX_TERM_SECS,
-    MIN_TERM_SECS,
+    Offer, OfferCancelled, OfferPosted, OfferStatus, MAX_AMOUNT, MAX_RATE_BPS, MAX_TERM_SECS, MIN_TERM_SECS,
 };
 
 /// Escrow lender cash and publish an offer. State is written before the token
@@ -54,7 +53,7 @@ pub fn post(
     if haircut_bps < collateral.maintenance_bps {
         return Err(Error::InvalidParam);
     }
-    if term_secs < MIN_TERM_SECS || term_secs > MAX_TERM_SECS {
+    if !(MIN_TERM_SECS..=MAX_TERM_SECS).contains(&term_secs) {
         return Err(Error::TermOutOfBounds);
     }
 
@@ -85,25 +84,23 @@ pub fn post(
 
     token::TokenClient::new(env, &cash_token).transfer(
         &maker,
-        &env.current_contract_address(),
+        env.current_contract_address(),
         &principal_max,
     );
 
-    env.events().publish(
-        topics(env, "offer_posted"),
-        OfferPosted {
-            offer_id: id,
-            maker,
-            cash_token,
-            collateral_token,
-            principal_max,
-            min_fill,
-            rate_bps,
-            haircut_bps,
-            term_secs,
-            expiry_ts,
-        },
-    );
+    OfferPosted {
+        offer_id: id,
+        maker,
+        cash_token,
+        collateral_token,
+        principal_max,
+        min_fill,
+        rate_bps,
+        haircut_bps,
+        term_secs,
+        expiry_ts,
+    }
+    .publish(env);
     Ok(id)
 }
 
@@ -131,9 +128,6 @@ pub fn cancel(env: &Env, maker: Address, offer_id: u64) -> Result<(), Error> {
         &refund,
     );
 
-    env.events().publish(
-        topics(env, "offer_cancelled"),
-        OfferCancelled { offer_id, maker, refund },
-    );
+    OfferCancelled { offer_id, maker, refund }.publish(env);
     Ok(())
 }

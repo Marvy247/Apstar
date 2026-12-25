@@ -9,9 +9,7 @@ use apstar_oracle::{ApstarOracle, ApstarOracleClient, Asset as OracleAsset};
 use mock_collateral::{MockCollateral, MockCollateralClient};
 
 use crate::math;
-use crate::{
-    ApstarDesk, ApstarDeskClient, Asset, DeskParams, Error, OfferStatus, TradeStatus,
-};
+use crate::{ApstarDesk, ApstarDeskClient, Asset, DeskParams, Error, OfferStatus, PriceData, TradeStatus};
 
 const NOW: u64 = 1_700_000_000;
 const DAY: u64 = 86_400;
@@ -58,10 +56,6 @@ impl Fixture {
         ApstarOracleClient::new(&self.env, &self.oracle)
     }
 
-    fn cash_sac(&self) -> token::StellarAssetClient<'_> {
-        token::StellarAssetClient::new(&self.env, &self.cash)
-    }
-
     fn coll_sac(&self) -> token::StellarAssetClient<'_> {
         token::StellarAssetClient::new(&self.env, &self.collateral)
     }
@@ -79,24 +73,22 @@ impl Fixture {
     }
 
     fn post(&self, principal: i128, min_fill: i128, rate: u32, haircut: u32, term: u64, expiry: u64) -> u64 {
-        self.desk()
-            .post_offer(
-                &self.lender,
-                &self.cash,
-                &self.collateral,
-                &principal,
-                &min_fill,
-                &rate,
-                &haircut,
-                &term,
-                &expiry,
-            )
-            .unwrap()
+        self.desk().post_offer(
+            &self.lender,
+            &self.cash,
+            &self.collateral,
+            &principal,
+            &min_fill,
+            &rate,
+            &haircut,
+            &term,
+            &expiry,
+        )
     }
 
     fn open_default(&self) -> (u64, u64) {
         let offer = self.post(P, 0, 525, 200, 7 * DAY, NOW + DAY);
-        let trade = self.desk().open(&self.borrower, &offer, &P).unwrap();
+        let trade = self.desk().open(&self.borrower, &offer, &P);
         (offer, trade)
     }
 
@@ -255,7 +247,17 @@ fn post_offer_rejects_invalid_inputs() {
     let unknown = Address::generate(&f.env);
 
     assert_eq!(
-        f.desk().try_post_offer(&f.lender, &unknown, &f.collateral, &P, &0i128, &525u32, &200u32, &DAY, &(NOW + DAY)),
+        f.desk().try_post_offer(
+            &f.lender,
+            &unknown,
+            &f.collateral,
+            &P,
+            &0i128,
+            &525u32,
+            &200u32,
+            &DAY,
+            &(NOW + DAY)
+        ),
         Err(Ok(Error::CashNotEligible))
     );
     // Register the cash token as collateral too, so the SameToken guard is reachable.
@@ -270,15 +272,45 @@ fn post_offer_rejects_invalid_inputs() {
         &true,
     );
     assert_eq!(
-        f.desk().try_post_offer(&f.lender, &f.cash, &f.cash, &P, &0i128, &525u32, &200u32, &DAY, &(NOW + DAY)),
+        f.desk().try_post_offer(
+            &f.lender,
+            &f.cash,
+            &f.cash,
+            &P,
+            &0i128,
+            &525u32,
+            &200u32,
+            &DAY,
+            &(NOW + DAY)
+        ),
         Err(Ok(Error::SameToken))
     );
     assert_eq!(
-        f.desk().try_post_offer(&f.lender, &f.cash, &f.collateral, &P, &0i128, &525u32, &1_001u32, &DAY, &(NOW + DAY)),
+        f.desk().try_post_offer(
+            &f.lender,
+            &f.cash,
+            &f.collateral,
+            &P,
+            &0i128,
+            &525u32,
+            &1_001u32,
+            &DAY,
+            &(NOW + DAY)
+        ),
         Err(Ok(Error::HaircutTooHigh))
     );
     assert_eq!(
-        f.desk().try_post_offer(&f.lender, &f.cash, &f.collateral, &P, &0i128, &525u32, &200u32, &59u64, &(NOW + DAY)),
+        f.desk().try_post_offer(
+            &f.lender,
+            &f.cash,
+            &f.collateral,
+            &P,
+            &0i128,
+            &525u32,
+            &200u32,
+            &59u64,
+            &(NOW + DAY)
+        ),
         Err(Ok(Error::TermOutOfBounds))
     );
     assert_eq!(
@@ -291,7 +323,17 @@ fn post_offer_rejects_invalid_inputs() {
 fn post_below_min_principal_rejected() {
     let f = setup();
     assert_eq!(
-        f.desk().try_post_offer(&f.lender, &f.cash, &f.collateral, &1i128, &0i128, &525u32, &200u32, &DAY, &(NOW + DAY)),
+        f.desk().try_post_offer(
+            &f.lender,
+            &f.cash,
+            &f.collateral,
+            &1i128,
+            &0i128,
+            &525u32,
+            &200u32,
+            &DAY,
+            &(NOW + DAY)
+        ),
         Err(Ok(Error::InvalidAmount))
     );
 }
@@ -307,10 +349,7 @@ fn cancel_offer_refunds_remaining() {
     assert_eq!(f.cash_tok().balance(&f.lender), before + P);
     assert_eq!(f.desk().reconcile(&f.cash).escrowed, 0);
     assert_eq!(f.desk().get_offer(&offer_id).unwrap().status, OfferStatus::Cancelled);
-    assert_eq!(
-        f.desk().try_cancel_offer(&f.lender, &offer_id),
-        Err(Ok(Error::OfferClosed))
-    );
+    assert_eq!(f.desk().try_cancel_offer(&f.lender, &offer_id), Err(Ok(Error::OfferClosed)));
 }
 
 // ---------------------------------------------------------------------------
@@ -325,7 +364,7 @@ fn open_is_atomic_dvp_with_golden_collateral() {
     let borrower_cash_before = f.cash_tok().balance(&f.borrower);
     let borrower_coll_before = f.coll_tok().balance(&f.borrower);
 
-    let trade_id = f.desk().open(&f.borrower, &offer_id, &P).unwrap();
+    let trade_id = f.desk().open(&f.borrower, &offer_id, &P);
     let trade = f.desk().get_trade(&trade_id).unwrap();
 
     assert_eq!(trade.collateral_amount, 1_020_000_000_000);
@@ -348,22 +387,13 @@ fn open_enforces_min_fill_and_remaining() {
     let f = setup();
     let offer_id = f.post(P, 500_000_000_000, 525, 200, 7 * DAY, NOW + DAY);
 
-    assert_eq!(
-        f.desk().try_open(&f.borrower, &offer_id, &400_000_000_000),
-        Err(Ok(Error::MinFillNotMet))
-    );
-    assert_eq!(
-        f.desk().try_open(&f.borrower, &offer_id, &(P + 1)),
-        Err(Ok(Error::InsufficientEscrow))
-    );
+    assert_eq!(f.desk().try_open(&f.borrower, &offer_id, &400_000_000_000), Err(Ok(Error::MinFillNotMet)));
+    assert_eq!(f.desk().try_open(&f.borrower, &offer_id, &(P + 1)), Err(Ok(Error::InsufficientEscrow)));
 
     // A final fill equal to the remainder is always allowed, even below min_fill.
     f.desk().open(&f.borrower, &offer_id, &P);
     assert_eq!(f.desk().get_offer(&offer_id).unwrap().status, OfferStatus::Filled);
-    assert_eq!(
-        f.desk().try_open(&f.borrower, &offer_id, &P),
-        Err(Ok(Error::OfferClosed))
-    );
+    assert_eq!(f.desk().try_open(&f.borrower, &offer_id, &P), Err(Ok(Error::OfferClosed)));
 }
 
 #[test]
@@ -372,10 +402,7 @@ fn open_rejects_stale_and_missing_nav() {
     let offer_id = f.post(P, 0, 525, 200, 30 * DAY, NOW + 10 * DAY);
 
     f.advance(129_601);
-    assert_eq!(
-        f.desk().try_open(&f.borrower, &offer_id, &P),
-        Err(Ok(Error::StalePrice))
-    );
+    assert_eq!(f.desk().try_open(&f.borrower, &offer_id, &P), Err(Ok(Error::StalePrice)));
 
     // Exactly at the age limit is accepted.
     let age_now = NOW + 129_601;
@@ -392,10 +419,7 @@ fn open_rejects_unauthorized_borrower() {
     let offer_id = f.post(P, 0, 525, 200, 7 * DAY, NOW + DAY);
     f.coll_sac().set_authorized(&f.borrower, &false);
 
-    assert_eq!(
-        f.desk().try_open(&f.borrower, &offer_id, &P),
-        Err(Ok(Error::CounterpartyNotAuthorized))
-    );
+    assert_eq!(f.desk().try_open(&f.borrower, &offer_id, &P), Err(Ok(Error::CounterpartyNotAuthorized)));
 
     f.coll_sac().set_authorized(&f.borrower, &true);
     f.desk().open(&f.borrower, &offer_id, &P);
@@ -406,10 +430,7 @@ fn open_rejects_unauthorized_desk() {
     let f = setup();
     let offer_id = f.post(P, 0, 525, 200, 7 * DAY, NOW + DAY);
     f.coll_sac().set_authorized(&f.desk, &false);
-    assert_eq!(
-        f.desk().try_open(&f.borrower, &offer_id, &P),
-        Err(Ok(Error::CounterpartyNotAuthorized))
-    );
+    assert_eq!(f.desk().try_open(&f.borrower, &offer_id, &P), Err(Ok(Error::CounterpartyNotAuthorized)));
 }
 
 // ---------------------------------------------------------------------------
@@ -459,10 +480,7 @@ fn close_pays_principal_interest_and_fee() {
     assert_eq!(f.coll_tok().balance(&f.borrower), borrower_coll + 1_020_000_000_000);
     assert_eq!(f.coll_tok().balance(&f.desk), 0);
 
-    assert_eq!(
-        f.desk().try_close(&f.borrower, &trade_id),
-        Err(Ok(Error::TradeNotOpen))
-    );
+    assert_eq!(f.desk().try_close(&f.borrower, &trade_id), Err(Ok(Error::TradeNotOpen)));
 }
 
 #[test]
@@ -492,10 +510,7 @@ fn close_with_deauthorized_borrower_creates_a_hold() {
     assert_eq!(f.coll_tok().balance(&f.desk), 1_020_000_000_000);
 
     // Not yet releasable: recipient still unauthorized, timeout not elapsed.
-    assert_eq!(
-        f.desk().try_release_hold(&trade_id, &0u32),
-        Err(Ok(Error::HoldNotReady))
-    );
+    assert_eq!(f.desk().try_release_hold(&trade_id, &0u32), Err(Ok(Error::HoldNotReady)));
 
     f.coll_sac().set_authorized(&f.borrower, &true);
     f.desk().release_hold(&trade_id, &0u32);
@@ -566,18 +581,12 @@ fn margin_call_rejects_healthy_and_double_calls() {
     let f = setup();
     let (_, trade_id) = f.open_default();
 
-    assert_eq!(
-        f.desk().try_margin_call(&f.lender, &trade_id),
-        Err(Ok(Error::MarginHealthy))
-    );
+    assert_eq!(f.desk().try_margin_call(&f.lender, &trade_id), Err(Ok(Error::MarginHealthy)));
 
     f.advance(DAY);
     f.set_nav(97_000_000_000_000, NOW + DAY - 600);
     f.desk().margin_call(&f.lender, &trade_id);
-    assert_eq!(
-        f.desk().try_margin_call(&f.lender, &trade_id),
-        Err(Ok(Error::MarginCallActive))
-    );
+    assert_eq!(f.desk().try_margin_call(&f.lender, &trade_id), Err(Ok(Error::MarginCallActive)));
 }
 
 #[test]
@@ -588,10 +597,7 @@ fn top_up_zero_reverts() {
     f.set_nav(97_000_000_000_000, NOW + DAY - 600);
     f.desk().margin_call(&f.lender, &trade_id);
 
-    assert_eq!(
-        f.desk().try_top_up(&f.borrower, &trade_id, &0i128),
-        Err(Ok(Error::InvalidAmount))
-    );
+    assert_eq!(f.desk().try_top_up(&f.borrower, &trade_id, &0i128), Err(Ok(Error::InvalidAmount)));
 }
 
 #[test]
@@ -642,10 +648,7 @@ fn claim_default_splits_collateral_at_nav() {
     f.advance(7 * DAY);
     f.set_nav(97_000_000_000_000, NOW + 7 * DAY - 600);
 
-    assert_eq!(
-        f.desk().try_claim_default(&f.lender, &trade_id),
-        Err(Ok(Error::GraceNotElapsed))
-    );
+    assert_eq!(f.desk().try_claim_default(&f.lender, &trade_id), Err(Ok(Error::GraceNotElapsed)));
 
     f.advance(60);
     let lender_before = f.coll_tok().balance(&f.lender);
@@ -664,10 +667,7 @@ fn claim_default_splits_collateral_at_nav() {
     assert_eq!(lender_gain, 1_020_000_000_000);
     assert_eq!(borrower_gain, 0);
 
-    assert_eq!(
-        f.desk().try_claim_default(&f.lender, &trade_id),
-        Err(Ok(Error::TradeNotOpen))
-    );
+    assert_eq!(f.desk().try_claim_default(&f.lender, &trade_id), Err(Ok(Error::TradeNotOpen)));
 }
 
 #[test]
@@ -675,10 +675,7 @@ fn claim_before_maturity_reverts() {
     let f = setup();
     let (_, trade_id) = f.open_default();
     f.advance(DAY);
-    assert_eq!(
-        f.desk().try_claim_default(&f.lender, &trade_id),
-        Err(Ok(Error::NotMature))
-    );
+    assert_eq!(f.desk().try_claim_default(&f.lender, &trade_id), Err(Ok(Error::NotMature)));
 }
 
 #[test]
@@ -726,13 +723,20 @@ fn pause_blocks_new_risk_but_not_repayment() {
     f.desk().set_paused(&f.admin, &true);
 
     assert_eq!(
-        f.desk().try_post_offer(&f.lender, &f.cash, &f.collateral, &P, &0i128, &525u32, &200u32, &DAY, &(NOW + DAY)),
+        f.desk().try_post_offer(
+            &f.lender,
+            &f.cash,
+            &f.collateral,
+            &P,
+            &0i128,
+            &525u32,
+            &200u32,
+            &DAY,
+            &(NOW + DAY)
+        ),
         Err(Ok(Error::Paused))
     );
-    assert_eq!(
-        f.desk().try_roll(&f.borrower, &f.lender, &trade_id, &600u32, &60u64),
-        Err(Ok(Error::Paused))
-    );
+    assert_eq!(f.desk().try_roll(&f.borrower, &f.lender, &trade_id, &600u32, &60u64), Err(Ok(Error::Paused)));
 
     f.desk().close(&f.borrower, &trade_id);
     assert_eq!(f.desk().get_trade(&trade_id).unwrap().status, TradeStatus::Closed);
@@ -837,7 +841,7 @@ fn non_sac_collateral_is_treated_as_unrestricted() {
         &DAY,
         &(NOW + DAY),
     );
-    let trade_id = f.desk().open(&f.borrower, &offer, &100_000_000_000i128).unwrap();
+    let trade_id = f.desk().open(&f.borrower, &offer, &100_000_000_000i128);
     let trade = f.desk().get_trade(&trade_id).unwrap();
     assert_eq!(trade.collateral_amount, 102_000_000_000);
     assert_eq!(trade.status, TradeStatus::Open);
@@ -865,20 +869,8 @@ fn open_without_a_published_nav_reverts_no_price() {
         &true,
     );
 
-    let offer = f
-        .desk()
-        .post_offer(
-            &f.lender,
-            &f.cash,
-            &mock,
-            &P,
-            &0i128,
-            &525u32,
-            &200u32,
-            &DAY,
-            &(NOW + DAY),
-        )
-        .unwrap();
+    let offer =
+        f.desk().post_offer(&f.lender, &f.cash, &mock, &P, &0i128, &525u32, &200u32, &DAY, &(NOW + DAY));
 
     assert_eq!(f.desk().try_open(&f.borrower, &offer, &P), Err(Ok(Error::NoPrice)));
 }
@@ -915,7 +907,7 @@ fn sequence_preserves_escrow_and_collateral_conservation() {
     let rec = f.desk().reconcile(&f.cash);
     assert_eq!(rec.balance, rec.escrowed);
 
-    let trade_id = f.desk().open(&f.borrower, &offer_id, &P).unwrap();
+    let trade_id = f.desk().open(&f.borrower, &offer_id, &P);
     let rec = f.desk().reconcile(&f.cash);
     assert_eq!(rec.balance, rec.escrowed);
     assert_eq!(collateral_total(), total_before);
@@ -924,5 +916,489 @@ fn sequence_preserves_escrow_and_collateral_conservation() {
     f.desk().close(&f.borrower, &trade_id);
     let rec = f.desk().reconcile(&f.cash);
     assert_eq!(rec.balance, rec.escrowed);
+    assert_eq!(collateral_total(), total_before);
+}
+
+// ---------------------------------------------------------------------------
+// Hardening: events, auth matrix, error coverage, invariants and scenario
+// ---------------------------------------------------------------------------
+
+use soroban_sdk::testutils::Events as _;
+use soroban_sdk::xdr::{ContractEventBody, ScVal};
+use std::string::String;
+
+fn event_names(env: &Env, contract: &Address) -> std::vec::Vec<String> {
+    let all = env.events().all();
+    let filtered = all.filter_by_contract(contract);
+    let mut names = std::vec::Vec::new();
+    for event in filtered.events() {
+        let ContractEventBody::V0(body) = &event.body;
+        if let (Some(ScVal::Symbol(namespace)), Some(ScVal::Symbol(name))) =
+            (body.topics.first(), body.topics.get(1))
+        {
+            names.push(std::format!("{}:{}", namespace.to_utf8_string_lossy(), name.to_utf8_string_lossy()));
+        }
+    }
+    names
+}
+
+fn has_event(env: &Env, contract: &Address, name: &str) -> bool {
+    event_names(env, contract).iter().any(|n| n == name)
+}
+
+fn signed_by(env: &Env, who: &Address) -> bool {
+    env.auths().iter().any(|(addr, _)| addr == who)
+}
+
+#[test]
+fn constructor_publishes_initialized_event() {
+    let env = Env::default();
+    let admin = Address::generate(&env);
+    let fee = Address::generate(&env);
+    let desk = env.register(ApstarDesk, (admin, 1_000u32, fee, params()));
+    assert!(has_event(&env, &desk, "apstar:initialized"));
+}
+
+#[test]
+fn admin_events_are_published() {
+    let f = setup();
+
+    f.desk().set_cash_token(&f.admin, &f.cash, &true);
+    assert!(has_event(&f.env, &f.desk, "apstar:cash_set"));
+
+    f.desk().set_collateral(
+        &f.admin,
+        &f.collateral,
+        &f.oracle,
+        &desk_asset(&f.env),
+        &100u32,
+        &1_000u32,
+        &0u64,
+        &true,
+    );
+    assert!(has_event(&f.env, &f.desk, "apstar:collateral_set"));
+
+    f.desk().set_fee(&f.admin, &900u32, &f.fee_recipient);
+    assert!(has_event(&f.env, &f.desk, "apstar:fee_set"));
+
+    f.desk().set_params(&f.admin, &params());
+    assert!(has_event(&f.env, &f.desk, "apstar:params_set"));
+
+    f.desk().set_paused(&f.admin, &true);
+    assert!(has_event(&f.env, &f.desk, "apstar:paused"));
+}
+
+#[test]
+fn lifecycle_events_are_published() {
+    let f = setup();
+
+    let offer = f.post(P, 0, 525, 200, 7 * DAY, NOW + DAY);
+    assert!(has_event(&f.env, &f.desk, "apstar:offer_posted"));
+
+    let cancelled = f.post(200_000_000_000, 0, 525, 200, 7 * DAY, NOW + DAY);
+    f.desk().cancel_offer(&f.lender, &cancelled);
+    assert!(has_event(&f.env, &f.desk, "apstar:offer_cancelled"));
+
+    let trade = f.desk().open(&f.borrower, &offer, &P);
+    assert!(has_event(&f.env, &f.desk, "apstar:trade_opened"));
+
+    f.advance(DAY);
+    f.set_nav(97_000_000_000_000, NOW + DAY - 600);
+    assert!(has_event(&f.env, &f.oracle, "oracle:price_set"));
+
+    f.desk().margin_call(&f.lender, &trade);
+    assert!(has_event(&f.env, &f.desk, "apstar:margin_called"));
+
+    f.desk().top_up(&f.borrower, &trade, &21_388_960_482);
+    assert!(has_event(&f.env, &f.desk, "apstar:collateral_topped"));
+
+    f.desk().roll(&f.borrower, &f.lender, &trade, &600u32, &60u64);
+    assert!(has_event(&f.env, &f.desk, "apstar:trade_rolled"));
+
+    f.desk().close(&f.borrower, &trade);
+    assert!(has_event(&f.env, &f.desk, "apstar:trade_closed"));
+}
+
+#[test]
+fn default_and_hold_events_are_published() {
+    let f = setup();
+    let (_, trade) = f.open_default();
+
+    f.advance(DAY);
+    f.coll_sac().set_authorized(&f.borrower, &false);
+    f.desk().close(&f.borrower, &trade);
+    assert!(has_event(&f.env, &f.desk, "apstar:trade_closed"));
+
+    f.coll_sac().set_authorized(&f.borrower, &true);
+    f.desk().release_hold(&trade, &0u32);
+    assert!(has_event(&f.env, &f.desk, "apstar:hold_released"));
+
+    let now = f.env.ledger().timestamp();
+    let offer = f.post(200_000_000_000, 0, 525, 200, 60, now + DAY);
+    let trade2 = f.desk().open(&f.borrower, &offer, &200_000_000_000);
+    f.advance(130);
+    f.desk().claim_default(&f.lender, &trade2);
+    assert!(has_event(&f.env, &f.desk, "apstar:trade_defaulted"));
+}
+
+#[test]
+fn admin_auth_matrix() {
+    let f = setup();
+
+    f.desk().set_cash_token(&f.admin, &f.cash, &true);
+    assert!(signed_by(&f.env, &f.admin));
+    assert!(!signed_by(&f.env, &f.lender));
+
+    f.desk().set_collateral(
+        &f.admin,
+        &f.collateral,
+        &f.oracle,
+        &desk_asset(&f.env),
+        &100u32,
+        &1_000u32,
+        &0u64,
+        &true,
+    );
+    assert!(signed_by(&f.env, &f.admin));
+
+    f.desk().set_fee(&f.admin, &900u32, &f.fee_recipient);
+    assert!(signed_by(&f.env, &f.admin));
+
+    f.desk().set_params(&f.admin, &params());
+    assert!(signed_by(&f.env, &f.admin));
+
+    f.desk().set_paused(&f.admin, &false);
+    assert!(signed_by(&f.env, &f.admin));
+
+    let stranger = Address::generate(&f.env);
+    assert_eq!(f.desk().try_set_paused(&stranger, &true), Err(Ok(Error::Unauthorized)));
+}
+
+#[test]
+fn trade_auth_matrix() {
+    let f = setup();
+
+    let offer = f.post(P, 0, 525, 200, 7 * DAY, NOW + DAY);
+    assert!(signed_by(&f.env, &f.lender));
+    assert!(!signed_by(&f.env, &f.borrower));
+
+    let trade = f.desk().open(&f.borrower, &offer, &P);
+    assert!(signed_by(&f.env, &f.borrower));
+    assert!(!signed_by(&f.env, &f.lender));
+
+    let extra = f.post(200_000_000_000, 0, 525, 200, 7 * DAY, NOW + DAY);
+    f.desk().cancel_offer(&f.lender, &extra);
+    assert!(signed_by(&f.env, &f.lender));
+
+    f.desk().roll(&f.borrower, &f.lender, &trade, &600u32, &60u64);
+    assert!(signed_by(&f.env, &f.borrower));
+    assert!(signed_by(&f.env, &f.lender));
+
+    f.advance(DAY);
+    f.set_nav(97_000_000_000_000, NOW + DAY - 600);
+    f.desk().margin_call(&f.lender, &trade);
+    assert!(signed_by(&f.env, &f.lender));
+
+    f.desk().top_up(&f.borrower, &trade, &21_388_960_482);
+    assert!(signed_by(&f.env, &f.borrower));
+
+    f.desk().close(&f.borrower, &trade);
+    assert!(signed_by(&f.env, &f.borrower));
+
+    let offer2 = f.post(P, 0, 525, 200, 7 * DAY, NOW + 2 * DAY);
+    let trade2 = f.desk().open(&f.borrower, &offer2, &P);
+    f.set_nav(94_000_000_000_000, NOW + DAY - 600);
+    f.desk().margin_call(&f.lender, &trade2);
+    assert!(signed_by(&f.env, &f.lender));
+    f.advance(3_600);
+    f.desk().claim_default(&f.lender, &trade2);
+    assert!(signed_by(&f.env, &f.lender));
+}
+
+#[test]
+fn release_hold_requires_no_party_auth() {
+    let f = setup();
+    let (_, trade) = f.open_default();
+    f.advance(DAY);
+    f.coll_sac().set_authorized(&f.borrower, &false);
+    f.desk().close(&f.borrower, &trade);
+    f.coll_sac().set_authorized(&f.borrower, &true);
+    f.desk().release_hold(&trade, &0u32);
+    assert!(!signed_by(&f.env, &f.borrower));
+    assert!(!signed_by(&f.env, &f.lender));
+    assert!(!signed_by(&f.env, &f.admin));
+}
+
+#[test]
+fn registry_and_offer_errors_are_typed() {
+    let f = setup();
+    let unknown = Address::generate(&f.env);
+
+    assert_eq!(f.desk().try_set_fee(&f.admin, &5_001u32, &f.fee_recipient), Err(Ok(Error::FeeTooHigh)));
+    assert_eq!(
+        f.desk().try_set_collateral(
+            &f.admin,
+            &f.collateral,
+            &f.oracle,
+            &desk_asset(&f.env),
+            &1_001u32,
+            &1_000u32,
+            &0u64,
+            &true
+        ),
+        Err(Ok(Error::InvalidParam))
+    );
+    let mut bad = params();
+    bad.grace_secs = 31 * DAY;
+    assert_eq!(f.desk().try_set_params(&f.admin, &bad), Err(Ok(Error::InvalidParam)));
+
+    assert_eq!(
+        f.desk().try_post_offer(
+            &f.lender,
+            &f.cash,
+            &unknown,
+            &P,
+            &0i128,
+            &525u32,
+            &200u32,
+            &DAY,
+            &(NOW + DAY)
+        ),
+        Err(Ok(Error::CollateralNotEligible))
+    );
+    assert_eq!(f.desk().try_cancel_offer(&f.lender, &99u64), Err(Ok(Error::OfferNotFound)));
+    assert_eq!(f.desk().try_open(&f.borrower, &99u64, &P), Err(Ok(Error::OfferNotFound)));
+    assert_eq!(f.desk().try_close(&f.borrower, &99u64), Err(Ok(Error::NotFound)));
+    assert_eq!(f.desk().try_margin_call(&f.lender, &99u64), Err(Ok(Error::NotFound)));
+    assert!(f.desk().quote(&99u64).is_none());
+}
+
+#[test]
+fn expired_offer_margin_deadline_and_no_hold_errors_are_typed() {
+    let f = setup();
+
+    let expiring = f.post(P, 0, 525, 200, 7 * DAY, NOW + DAY);
+    let (_, trade) = f.open_default();
+    assert_eq!(f.desk().try_release_hold(&trade, &0u32), Err(Ok(Error::NoHold)));
+
+    f.advance(DAY);
+    assert_eq!(f.desk().try_open(&f.borrower, &expiring, &P), Err(Ok(Error::OfferExpired)));
+
+    f.set_nav(97_000_000_000_000, NOW + DAY - 600);
+    f.desk().margin_call(&f.lender, &trade);
+    assert_eq!(f.desk().try_claim_default(&f.lender, &trade), Err(Ok(Error::MarginDeadlineNotPassed)));
+}
+
+#[test]
+fn math_errors_and_extremes_are_typed() {
+    let f = setup();
+    let bad_price = PriceData { price: 0, timestamp: NOW };
+    assert_eq!(math::collateral_required(&f.env, P, 200, &bad_price, 14, 7, 7), Err(Error::PriceNotPositive));
+    assert_eq!(math::pow10(&f.env, 31), Err(Error::MathOverflow));
+    assert_eq!(math::mul_div_ceil(&f.env, i128::MAX, i128::MAX, 1), Err(Error::MathOverflow));
+    assert_eq!(math::accrual(&f.env, 0, 525, 1_000, DAY, DAY), Err(Error::InvalidAmount));
+    assert_eq!(math::required_value(&f.env, 0, 100), Err(Error::InvalidAmount));
+
+    // P-03: interest is monotonic in time and zero at elapsed 0 when min_accrual is 0.
+    let mut prev = 0i128;
+    for secs in [0u64, 1, 60, 3_600, 86_400, 7 * 86_400] {
+        let (interest, _) = math::accrual(&f.env, P, 525, 1_000, secs, 0).unwrap();
+        assert!(interest >= prev);
+        prev = interest;
+    }
+    assert_eq!(math::accrual(&f.env, P, 525, 1_000, 0, 0).unwrap().0, 0);
+    assert_eq!(math::accrual(&f.env, P, 525, 1_000, 7 * 86_400, 0).unwrap().0, 1_020_833_333);
+}
+
+#[test]
+fn error_codes_are_frozen() {
+    // Every code is frozen by docs/02 §9. All variants below are triggered by tests in this file
+    // except the defensive ones: AlreadyInitialized (constructor runs once), NotInitialized
+    // (contract config is always written at construction) and Overflow (amounts are capped at
+    // MAX_AMOUNT, so i128 sums cannot overflow through the public ABI).
+    let all = [
+        (Error::AlreadyInitialized, 1u32),
+        (Error::NotInitialized, 2),
+        (Error::Unauthorized, 3),
+        (Error::NotFound, 4),
+        (Error::InvalidAmount, 5),
+        (Error::InvalidParam, 6),
+        (Error::CollateralNotEligible, 7),
+        (Error::CashNotEligible, 8),
+        (Error::HaircutTooHigh, 9),
+        (Error::OfferNotFound, 10),
+        (Error::OfferClosed, 11),
+        (Error::OfferExpired, 12),
+        (Error::InsufficientEscrow, 13),
+        (Error::MinFillNotMet, 14),
+        (Error::StalePrice, 15),
+        (Error::NoPrice, 16),
+        (Error::PriceNotPositive, 17),
+        (Error::CounterpartyNotAuthorized, 18),
+        (Error::TradeNotOpen, 19),
+        (Error::NotMature, 20),
+        (Error::GraceNotElapsed, 21),
+        (Error::MarginHealthy, 22),
+        (Error::MarginCallActive, 23),
+        (Error::MarginDeadlineNotPassed, 24),
+        (Error::MarginUnhealthy, 25),
+        (Error::HoldNotReady, 26),
+        (Error::NoHold, 27),
+        (Error::MathOverflow, 28),
+        (Error::Paused, 29),
+        (Error::SameToken, 30),
+        (Error::FeeTooHigh, 31),
+        (Error::TermOutOfBounds, 32),
+        (Error::ExpiryInPast, 33),
+        (Error::Overflow, 34),
+    ];
+    assert_eq!(all.len(), 34);
+    for (err, code) in all {
+        assert_eq!(err as u32, code);
+    }
+}
+
+#[test]
+fn worked_end_to_end_scenario() {
+    let f = setup();
+
+    // Step 2: NAV is 1.0000 from setup.
+    assert_eq!(f.oracle().lastprice(&tibill(&f.env)).unwrap().price, NAV_PAR);
+
+    // Step 3: lender escrows 100,000 TUSDC with a 1,000 TUSDC minimum fill.
+    let offer1 = f.post(P, 10_000_000_000, 525, 200, 7 * DAY, NOW + DAY);
+    assert_eq!(offer1, 1);
+    assert_eq!(f.cash_tok().balance(&f.desk), P);
+
+    // Step 4: atomic open — 102,000 TBILL in, 100,000 TUSDC out.
+    let trade1 = f.desk().open(&f.borrower, &offer1, &P);
+    assert_eq!(trade1, 1);
+    let trade = f.desk().get_trade(&trade1).unwrap();
+    assert_eq!(trade.collateral_amount, 1_020_000_000_000);
+    assert_eq!(trade.principal, P);
+
+    // Steps 5–8: NAV shock, margin call, top-up, close after one day of accrual.
+    f.advance(DAY);
+    f.set_nav(97_000_000_000_000, NOW + DAY - 600);
+    let quote = f.desk().quote(&trade1).unwrap();
+    assert_eq!(quote.ratio_bps, 9_892);
+    assert_eq!(quote.top_up_needed, 21_388_960_482);
+
+    f.desk().margin_call(&f.lender, &trade1);
+    assert_eq!(f.desk().get_trade(&trade1).unwrap().margin_deadline_ts, NOW + DAY + 3_600);
+
+    f.desk().top_up(&f.borrower, &trade1, &21_388_960_482);
+    assert_eq!(f.desk().get_trade(&trade1).unwrap().collateral_amount, 1_041_388_960_482);
+
+    let borrower_cash = f.cash_tok().balance(&f.borrower);
+    let borrower_coll = f.coll_tok().balance(&f.borrower);
+    f.desk().close(&f.borrower, &trade1);
+    assert_eq!(borrower_cash - f.cash_tok().balance(&f.borrower), 1_000_145_833_333);
+    assert_eq!(f.coll_tok().balance(&f.borrower) - borrower_coll, 1_041_388_960_482);
+    assert_eq!(f.desk().get_trade(&trade1).unwrap().status, TradeStatus::Closed);
+
+    // Steps 9–10: 50,000 TUSDC at 6% / 3% haircut / 60 s against NAV 0.97.
+    let now = f.env.ledger().timestamp();
+    let offer2 = f.desk().post_offer(
+        &f.lender,
+        &f.cash,
+        &f.collateral,
+        &500_000_000_000i128,
+        &0i128,
+        &600u32,
+        &300u32,
+        &60u64,
+        &(now + 600),
+    );
+    assert_eq!(offer2, 2);
+    let trade2 = f.desk().open(&f.borrower, &offer2, &500_000_000_000i128);
+    assert_eq!(trade2, 2);
+    assert_eq!(f.desk().get_trade(&trade2).unwrap().collateral_amount, 530_927_835_052);
+
+    // Steps 11–12: 130 s later (60 s term + 60 s grace) the lender claims default.
+    f.advance(130);
+    let oracle_price = f.oracle().lastprice(&tibill(&f.env)).unwrap();
+    let price = PriceData { price: oracle_price.price, timestamp: oracle_price.timestamp };
+    let (interest, _) = math::accrual(&f.env, 500_000_000_000, 600, 1_000, 86_400, DAY).unwrap();
+    assert_eq!(interest, 83_333_333);
+    let debt = 500_000_000_000i128 + interest;
+    let (lender_units, excess) =
+        math::default_split(&f.env, 530_927_835_052, debt, &price, 14, 7, 7).unwrap();
+    assert_eq!(lender_units, 515_549_828_179);
+    assert_eq!(excess, 15_378_006_873);
+
+    let lender_coll = f.coll_tok().balance(&f.lender);
+    let borrower_coll = f.coll_tok().balance(&f.borrower);
+    f.desk().claim_default(&f.lender, &trade2);
+    assert_eq!(f.desk().get_trade(&trade2).unwrap().status, TradeStatus::Defaulted);
+    assert_eq!(f.coll_tok().balance(&f.lender) - lender_coll, lender_units);
+    assert_eq!(f.coll_tok().balance(&f.borrower) - borrower_coll, excess);
+    assert_eq!(lender_units + excess, 530_927_835_052);
+}
+
+#[test]
+fn random_action_sequence_keeps_escrow_and_collateral_invariants() {
+    let f = setup();
+    let collateral_total = || {
+        f.coll_tok().balance(&f.borrower)
+            + f.coll_tok().balance(&f.desk)
+            + f.coll_tok().balance(&f.lender)
+            + f.coll_tok().balance(&f.fee_recipient)
+    };
+    let total_before = collateral_total();
+    let mut offers: std::vec::Vec<u64> = std::vec::Vec::new();
+    let mut trades: std::vec::Vec<u64> = std::vec::Vec::new();
+    let mut seed: u64 = 0x9e37_79b9_7f4a_7c15;
+    let mut next = || {
+        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        seed >> 33
+    };
+
+    for _ in 0..48 {
+        match next() % 4 {
+            0 => {
+                let principal = 10_000_000_000i128 + (next() % 3) as i128 * 10_000_000_000i128;
+                let id = f.post(principal, 0, 525, 200, 7 * DAY, NOW + DAY);
+                offers.push(id);
+            }
+            1 => {
+                if let Some(id) = offers.pop() {
+                    let remaining = f.desk().get_offer(&id).unwrap().principal_remaining;
+                    if remaining > 0 {
+                        let tid = f.desk().open(&f.borrower, &id, &remaining);
+                        trades.push(tid);
+                    }
+                }
+            }
+            2 => {
+                if let Some(id) = offers.pop() {
+                    if f.desk().get_offer(&id).unwrap().status == OfferStatus::Open {
+                        f.desk().cancel_offer(&f.lender, &id);
+                    }
+                }
+            }
+            _ => {
+                if let Some(tid) = trades.pop() {
+                    f.desk().close(&f.borrower, &tid);
+                }
+            }
+        }
+        f.advance(60);
+        let rec = f.desk().reconcile(&f.cash);
+        assert!(rec.balance >= rec.escrowed);
+        assert_eq!(collateral_total(), total_before);
+    }
+
+    for id in offers {
+        if f.desk().get_offer(&id).unwrap().status == OfferStatus::Open {
+            f.desk().cancel_offer(&f.lender, &id);
+        }
+    }
+    for tid in trades {
+        f.desk().close(&f.borrower, &tid);
+    }
+    let rec = f.desk().reconcile(&f.cash);
+    assert_eq!(rec.balance, rec.escrowed);
+    assert_eq!(rec.escrowed, 0);
     assert_eq!(collateral_total(), total_before);
 }

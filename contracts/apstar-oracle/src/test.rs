@@ -2,8 +2,10 @@
 
 extern crate std;
 
-use soroban_sdk::testutils::{Address as _, Ledger};
+use soroban_sdk::testutils::{Address as _, Events as _, Ledger};
+use soroban_sdk::xdr::{ContractEventBody, ScVal};
 use soroban_sdk::{Address, Env, Symbol};
+use std::string::String;
 
 use crate::{ApstarOracle, ApstarOracleClient, Asset, Error};
 
@@ -11,10 +13,7 @@ const NOW: u64 = 1_700_000_000;
 
 fn deploy(env: &Env, max_move_bps: u32, max_history: u32) -> (Address, ApstarOracleClient<'_>) {
     let admin = Address::generate(env);
-    let id = env.register(
-        ApstarOracle,
-        (admin.clone(), 14u32, 300u32, max_move_bps, max_history),
-    );
+    let id = env.register(ApstarOracle, (admin.clone(), 14u32, 300u32, max_move_bps, max_history));
     env.mock_all_auths();
     let client = ApstarOracleClient::new(env, &id);
     (admin, client)
@@ -113,14 +112,8 @@ fn rejects_non_positive_price() {
     let a = asset(&env);
     client.register_asset(&admin, &a);
 
-    assert_eq!(
-        client.try_set_price(&admin, &a, &0i128, &NOW),
-        Err(Ok(Error::PriceNotPositive))
-    );
-    assert_eq!(
-        client.try_set_price(&admin, &a, &-1i128, &NOW),
-        Err(Ok(Error::PriceNotPositive))
-    );
+    assert_eq!(client.try_set_price(&admin, &a, &0i128, &NOW), Err(Ok(Error::PriceNotPositive)));
+    assert_eq!(client.try_set_price(&admin, &a, &-1i128, &NOW), Err(Ok(Error::PriceNotPositive)));
 }
 
 #[test]
@@ -149,11 +142,13 @@ fn move_guard_blocks_large_moves() {
 
     client.set_price(&admin, &a, &100_000_000_000_000i128, &NOW);
     // 20% move in a later bucket.
+    env.ledger().set_timestamp(NOW + 300);
     assert_eq!(
         client.try_set_price(&admin, &a, &120_000_000_000_000i128, &(NOW + 300)),
         Err(Ok(Error::PriceMoveTooLarge))
     );
     // 5% move passes.
+    env.ledger().set_timestamp(NOW + 600);
     client.set_price(&admin, &a, &105_000_000_000_000i128, &(NOW + 600));
 }
 
@@ -232,4 +227,106 @@ fn series_survives_ledger_advance() {
 
     env.ledger().set_timestamp(NOW + 20 * 86_400);
     assert!(client.lastprice(&a).is_some());
+}
+
+fn event_names(env: &Env, contract: &Address) -> std::vec::Vec<String> {
+    let all = env.events().all();
+    let filtered = all.filter_by_contract(contract);
+    let mut names = std::vec::Vec::new();
+    for event in filtered.events() {
+        let ContractEventBody::V0(body) = &event.body;
+        if let (Some(ScVal::Symbol(namespace)), Some(ScVal::Symbol(name))) =
+            (body.topics.first(), body.topics.get(1))
+        {
+            names.push(std::format!("{}:{}", namespace.to_utf8_string_lossy(), name.to_utf8_string_lossy()));
+        }
+    }
+    names
+}
+
+#[test]
+fn oracle_events_are_published() {
+    let env = Env::default();
+    env.ledger().set_timestamp(NOW);
+    let (admin, client) = deploy(&env, 0, 288);
+    let id = client.address.clone();
+    let a = asset(&env);
+
+    client.register_asset(&admin, &a);
+    assert!(event_names(&env, &id).iter().any(|n| n == "oracle:asset_registered"));
+
+    client.set_price(&admin, &a, &100_000_000_000_000i128, &NOW);
+    assert!(event_names(&env, &id).iter().any(|n| n == "oracle:price_set"));
+
+    client.set_max_move_bps(&admin, &2_500);
+    assert!(event_names(&env, &id).iter().any(|n| n == "oracle:max_move_set"));
+
+    let next = Address::generate(&env);
+    client.set_admin(&admin, &next);
+    assert!(event_names(&env, &id).iter().any(|n| n == "oracle:admin_changed"));
+}
+
+#[test]
+#[should_panic]
+fn constructor_rejects_bad_params() {
+    let env = Env::default();
+    let admin = Address::generate(&env);
+    env.register(ApstarOracle, (admin, 19u32, 300u32, 0u32, 288u32));
+}
+
+#[test]
+fn error_paths_are_typed() {
+    let env = Env::default();
+    env.ledger().set_timestamp(NOW);
+    let (admin, client) = deploy(&env, 0, 288);
+    let unknown = Asset::Other(Symbol::new(&env, "NOPE"));
+
+    assert_eq!(
+        client.try_set_price(&admin, &unknown, &100_000_000_000_000i128, &NOW),
+        Err(Ok(Error::AssetNotRegistered))
+    );
+    assert_eq!(client.try_set_max_move_bps(&admin, &10_001u32), Err(Ok(Error::InvalidParam)));
+
+    for i in 0..20u32 {
+        let name = std::format!("AST{i}");
+        client.register_asset(&admin, &Asset::Other(Symbol::new(&env, &name)));
+    }
+    let one_too_many = Asset::Other(Symbol::new(&env, "AST20"));
+    assert_eq!(client.try_register_asset(&admin, &one_too_many), Err(Ok(Error::TooManyAssets)));
+}
+
+#[test]
+fn move_guard_overflow_is_typed() {
+    let env = Env::default();
+    env.ledger().set_timestamp(NOW);
+    let (admin, client) = deploy(&env, 10_000, 288);
+    let a = asset(&env);
+    client.register_asset(&admin, &a);
+    client.set_price(&admin, &a, &i128::MAX, &NOW);
+
+    env.ledger().set_timestamp(NOW + 300);
+    assert_eq!(client.try_set_price(&admin, &a, &1i128, &(NOW + 300)), Err(Ok(Error::MathOverflow)));
+}
+
+#[test]
+fn error_codes_are_frozen() {
+    // AlreadyInitialized and NotInitialized are defensive: the constructor runs once and always
+    // writes config. Every other variant is triggered in this file.
+    let all = [
+        (Error::AlreadyInitialized, 1u32),
+        (Error::NotInitialized, 2),
+        (Error::Unauthorized, 3),
+        (Error::AssetNotRegistered, 4),
+        (Error::AssetAlreadyRegistered, 5),
+        (Error::TooManyAssets, 6),
+        (Error::PriceNotPositive, 7),
+        (Error::FutureTimestamp, 8),
+        (Error::PriceMoveTooLarge, 9),
+        (Error::InvalidParam, 10),
+        (Error::MathOverflow, 11),
+    ];
+    assert_eq!(all.len(), 11);
+    for (err, code) in all {
+        assert_eq!(err as u32, code);
+    }
 }

@@ -19,10 +19,6 @@ mod test;
 pub use errors::Error;
 pub use types::*;
 
-use types::{
-    Config, DeskParams, Ids, Reconcile, Stats, CONTRACT_VERSION, MAX_LIST_LIMIT, MAX_STATS_SCAN,
-};
-
 /// Apstar term repo desk.
 ///
 /// Entrypoints are thin: validation and state changes live in the modules so

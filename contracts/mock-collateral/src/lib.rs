@@ -23,6 +23,7 @@ pub enum DataKey {
 pub enum Error {
     InsufficientBalance = 1,
     InvalidAmount = 2,
+    NotInitialized = 3,
 }
 
 #[contractimpl]
@@ -37,7 +38,10 @@ impl MockCollateral {
     }
 
     pub fn admin(env: Env) -> Address {
-        env.storage().instance().get(&DataKey::Admin).unwrap()
+        env.storage()
+            .instance()
+            .get(&DataKey::Admin)
+            .unwrap_or_else(|| panic_with_error!(&env, Error::NotInitialized))
     }
 
     pub fn mint(env: Env, to: Address, amount: i128) {
