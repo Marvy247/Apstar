@@ -1,6 +1,6 @@
 # 16 · Implementation status
 
-**Updated:** 2026-12-25 · **Branch:** `arena/ce2dca07-apstar`
+**Updated:** 2026-12-26 · **Branch:** `main`
 
 This file records what is actually built, what is simulated, and the exact seam where the chain plugs in. It is the
 honest counterpart to the frozen specs.
@@ -24,6 +24,8 @@ honest counterpart to the frozen specs.
 | Wallet UI | ✅ connect, demo session, network + role display | `components/wallet` |
 | Contracts | ✅ compile, lint and build wasm (`apstar-desk`, `apstar-oracle`, `mock-collateral`) | `contracts/` |
 | Contract tests | ✅ 68 pass (50 desk + 18 oracle): events, auth, error coverage, scenario, invariants | `contracts/*/src/test.rs` |
+| Testnet assets | ✅ TBILL (flags 11) + TUSDC (flags 0) SACs live, exact demo balances, desk authorized | `scripts/issue-assets.ts`, `scripts/check-assets.ts` |
+| Testnet contracts | ✅ oracle + desk live; NAV 1.0000, first atomic open (trade #1) | `deployments/testnet.json`, `evidence/evidence.json` |
 | Indexer/Postgres | ⏳ API routes return fixtures; schema not migrated | AP-033…AP-038 |
 | Real signing | ⏳ buttons prepare and explain; no tx is sent | AP-042 |
 
@@ -37,8 +39,13 @@ cargo test --workspace                     # 50 desk + 18 oracle tests pass
 stellar contract build                     # apstar_desk.wasm, apstar_oracle.wasm, mock_collateral.wasm
 ```
 
-The frontend is still deliberately in **fixture mode** (`NEXT_PUBLIC_DATA_SOURCE=fixture`) and every app screen shows a
-"Demo data — contracts are not deployed" banner until the manifest exists.
+Live testnet deployment (2026-12-26): oracle `CBZ5X6LDTW7B25MSITGWTNRQRPJX4MCBK2B7LSTM7NEY7TGZVNB6UEPW`, desk
+`CAS3GP3O4V6GO5PX33HKMIA65XETAXTTHPKXVS2IHVHXSWWO7MJYL4NO`, TBILL SAC `CDH5EF7AG4EB2GSDF7KWXAN6Y4WC755PRJJZ2REYVY2MNXHYXECMXN45`,
+TUSDC SAC `CBNGH7APHBJHYG7J7SAO5QLOVYBLF6NDZZ5YRYERDWZX4ORFVPX6O7UY`. `pnpm verify:setup` passes; deploy, NAV,
+offer and open hashes are in `evidence/evidence.json`.
+
+The frontend is still deliberately in **fixture mode** (`NEXT_PUBLIC_DATA_SOURCE=fixture`): it does not yet read the
+live manifest or chain state (AP-033 onward).
 
 ---
 
@@ -113,8 +120,9 @@ No environment variables are required for fixture mode; `.env.example` documents
   exercised; fuzz coverage is a deterministic 48-action sequence; the auth mutation spot-check was not run.
 - No wallet signature is requested; demo actions explain what would be signed.
 - No Postgres/indexer; `/api/*` serves fixtures from memory.
-- No evidence hashes, so `/verify` is deliberately red/amber and `pnpm verify` does not exist yet.
-- No screenshots in `evidence/screens/` until the deployment exists.
+- Evidence contains only the deploy, NAV, `post_offer` and first `open` hashes; the full lifecycle demo script and
+  `pnpm verify` re-check do not exist yet. `/verify` still serves fixtures, so it does not reflect the live deployment.
+- No screenshots in `evidence/screens/` yet.
 
 Nothing in the UI claims otherwise: the demo banner, the verify page and the fixture-aware labels are part of the
 compliance posture, not decoration.

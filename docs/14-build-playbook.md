@@ -144,6 +144,10 @@ Steps:
 
 **Done when:** all six accounts exist with ≥ 20 XLM; the manifest contains their public keys.
 
+**Status:** ✅ 2026-12-26 · 1d0b683 — six roles generated and funded (`apstar-deployer`, `apstar-issuer`,
+`apstar-cashissuer`, `apstar-lender`, `apstar-borrower`, `apstar-fees`); public keys in `deployments/testnet.json`,
+secrets only in git-ignored `.env.local`; `.env.example` documents the keys.
+
 ---
 
 ### AP-007 · Issuer flags and trustlines — P0 · 2 h
@@ -163,6 +167,9 @@ Steps:
 
 **Done when:** flags read as expected from Horizon; re-running the script changes nothing and exits 0.
 
+**Status:** ✅ 2026-12-26 · 1d0b683 — TBILL issuer flags 11, TUSDC issuer flags 0; TBILL and TUSDC trustlines for
+borrower, lender and fee recipient, TBILL trustlines authorized; re-run is a no-op.
+
 ---
 
 ### AP-008 · Deploy SACs and mint demo balances — P0 · 1.5 h
@@ -179,6 +186,9 @@ Steps:
 4. Assert balances after minting; fail with the delta if wrong.
 
 **Done when:** `stellar contract id asset` matches the manifest and balances exactly match the table.
+
+**Status:** ✅ 2026-12-26 · 1d0b683 — TBILL SAC `CDH5EF…MXN45`, TUSDC SAC `CBNGH7…O7UY` deployed and live; balances
+match doc 05 §7 (desk starts at 0 — card step 2 corrected: no desk dust mint).
 
 ---
 
@@ -197,6 +207,10 @@ Steps:
 
 **Done when:** `pnpm verify:setup` exits 0 on a correct setup and non-zero with a precise message on a broken one
 (temporarily break a trustline to prove it, then restore).
+
+**Status:** ✅ 2026-12-26 · 1d0b683 — `pnpm verify:setup` = `check-assets` + `check-deployment`, both green on the live
+testnet; `check-assets` also verifies desk authorization, cash/collateral registration and the oracle TBILL price
+after deploy. Not exercised: deliberately breaking a trustline on testnet.
 
 ---
 
@@ -248,6 +262,10 @@ Steps:
 4. Verify with `lastprice` and `decimals`.
 
 **Done when:** a CLI read returns `{ price: 100000000000000, timestamp: … }` and the manifest is updated.
+
+**Status:** ✅ 2026-12-26 · 1d0b683 — oracle `CBZ5X6…6UEPW` (admin = issuer), wasm `ea244c…5c2e7`, deploy tx
+`7e8912…48e1`; `TBILL` registered, NAV `100000000000000` published via tx `d78e2b…a205`. CLI v30 enum format is
+`{"Other":"TBILL"}` (doc 10/04 updated).
 
 ---
 
@@ -538,6 +556,11 @@ Steps:
 6. Verify on stellar.expert: two transfers + `trade_opened` in one hash.
 
 **Done when:** the explorer shows the atomic open and the manifest/evidence are committed.
+
+**Status:** ✅ 2026-12-26 · 1d0b683 — desk `CAS3GP…4NO` (wasm `5483a9…d292c`, deploy tx `9e5d00…962d`);
+TUSDC cash + TBILL collateral registered; desk authorized on the TBILL SAC; `post_offer` tx `d6a18f…84ed` and atomic
+`open` tx `1f3f12…ac11` (trade #1: 102,000 TBILL in, 100,000 TUSDC out, `trade_opened`). Hashes in
+`evidence/evidence.json`; `pnpm deploy-testnet` re-run is a no-op. Spec: doc 10 CLI v30 notes.
 
 ---
 
