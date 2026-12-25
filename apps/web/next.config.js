@@ -2,6 +2,8 @@
 const nextConfig = {
   reactStrictMode: true,
   agentRules: false,
+  // Let the Arena preview proxy load dev assets and HMR from its host.
+  allowedDevOrigins: ['*.e2b.app', '*.arena.ai'],
   async headers() {
     return [
       {
