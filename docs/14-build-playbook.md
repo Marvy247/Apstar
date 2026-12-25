@@ -43,6 +43,9 @@ stellar contract build && ls target/wasm32v1-none/release/*.wasm
 
 **Done when:** all commands pass; wasm artifacts exist; the workspace is committed.
 
+**Status:** ✅ 2026-12-26 · b2adf34 / a63de11 — fmt, clippy, 68 tests and `stellar contract build` pass with
+`stellar-cli` 30.1.0 (SDK 30 requires CLI v30+).
+
 ---
 
 ### AP-002 · pnpm workspace and Next app — P0 · 2 h
@@ -116,10 +119,12 @@ Steps:
 3. `errors.ts`: code → name + UI copy for codes 1–34.
 4. `schemas.ts`: zod for API responses (book, trade, quote, nav, stats, verify) and event payloads.
 5. `events.ts`: event name union + payload schemas.
-6. Vitest: golden values from doc 02 §5.9 (`1_020_000_000_000`, `145_833_333`, `14_583_333`, `1_020_833_331`, `9_894`,
-   `21_389_991_410`).
+6. Vitest: golden values from doc 02 §5.9 (`1_020_000_000_000`, `145_833_333`, `14_583_333`, `1_020_833_333`, `9_892`,
+   `21_388_960_482`).
 
 **Done when:** `pnpm test` passes and every golden value matches the spec to the unit.
+
+**Spec:** docs/09 golden values corrected to match docs/02 §5.9 (`1_020_833_333`, `9_892`, `21_388_960_482`).
 
 ---
 
@@ -225,6 +230,8 @@ Steps: implement the 12 tests; include pruning, move guard, `None` semantics for
 from a tiny test contract or the desk fixture.
 
 **Done when:** `cargo test -p apstar-oracle` ≥ 12 passing; clippy clean.
+
+**Status:** ✅ 2026-12-26 · b2adf34 — 18 oracle tests pass (12 required plus event, error and overflow coverage).
 
 ---
 
@@ -438,6 +445,9 @@ single test using a shared env; assert balances and statuses after each step.
 
 **Done when:** the scenario passes and logs a table of actual vs expected values (attach it to the PR).
 
+**Status:** ✅ 2026-12-26 · b2adf34 — `worked_end_to_end_scenario` asserts all 12 steps; values live in docs/02 §14
+(step 12 corrected to 6%: lender 51,554.9828179 / excess 1,537.8006873 TBILL).
+
 ---
 
 ### AP-027 · Complete the P0/P1 test matrix — P0 · 4 h
@@ -449,6 +459,9 @@ Steps: fill the gaps against doc 09 §3; add `env.events().all()` assertions; en
 test (a coverage test that pattern-matches on the error list is acceptable).
 
 **Done when:** `cargo test` ≥ 30, no ignored tests, the error-coverage check passes.
+
+**Status:** ✅ 2026-12-26 · b2adf34 — 68 tests (50 desk + 18 oracle); every reachable event asserted; frozen error-code
+tests plus triggers for all errors except the defensive `AlreadyInitialized`, `NotInitialized` and `Overflow`.
 
 ---
 
@@ -462,6 +475,9 @@ conservation; use a fixed seed in CI.
 
 **Done when:** 128 cases pass locally in < 60 s; failures print the action sequence.
 
+**Status:** [~] 2026-12-26 · b2adf34 — 48-action deterministic sequence (fixed seed, docs/09 fallback) checks I1 escrow
+coverage and I6 collateral conservation; P-03 monotonic interest test added. Remaining: proptest dependency, 128 cases.
+
 ---
 
 ### AP-029 · Authorization assertions — P0 · 1.5 h
@@ -474,6 +490,9 @@ that removing one `require_auth` would fail (mutation spot-check, documented).
 
 **Done when:** the auth matrix in doc 13 §3 is covered by tests.
 
+**Status:** [~] 2026-12-26 · b2adf34 — `env.auths()` assertions cover admin calls, offers, open, close, margin, top-up,
+roll (both parties), claim and permissionless release_hold. Remaining: mutation spot-check, oracle set_price auth test.
+
 ---
 
 ### AP-030 · TTL and storage checks — P1 · 1 h
@@ -484,6 +503,8 @@ that removing one `require_auth` would fail (mutation spot-check, documented).
 Steps: assert entry TTL ≥ maturity + grace + hold timeout; assert pruning of offers is safe; log entry sizes; add C-73.
 
 **Done when:** C-73 passes with a simulated long hold timeout.
+
+**Status:** [~] 2026-12-26 · b2adf34 — C-73 passes with the default 30-day hold timeout. Remaining: 365-day boundary.
 
 ---
 
@@ -496,6 +517,9 @@ Steps: remove `unwrap`/`expect` outside tests; replace panics with typed errors;
 grep for `TODO`/`FIXME` and convert to task cards; ensure every module has a doc comment.
 
 **Done when:** all gates pass; `grep -rn "unwrap()" contracts/*/src --include=*.rs | grep -v test` is empty.
+
+**Status:** ✅ 2026-12-26 · b2adf34 / a63de11 — fmt and clippy clean, unwrap/expect grep empty, no TODO/FIXME, module
+docs added to both contracts and mock token.
 
 ---
 

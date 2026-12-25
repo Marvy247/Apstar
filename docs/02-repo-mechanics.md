@@ -601,8 +601,12 @@ changes are frozen here so nobody "fixes" them back:
 | 9 | Lender | `post_offer(cash=TUSDC, collateral=TBILL, principal_max=50,000, min_fill=0, rate=600, haircut=300, term=60s, expiry=now+10m)` | Escrow 50,000 TUSDC |
 | 10 | Borrower | `open(offer 2, 50,000)` at NAV 0.97 | `ceil(50,000 × 10,300 × 1e14 / (10,000 × 0.97 × 1e14))` = **53,092.7835052 TBILL** in, 50,000 TUSDC out |
 | 11 | — | wait 130 s (60 s maturity + 60 s grace) | — |
-| 12 | Lender | `claim_default(2)` | lender **51,553.9089347 TBILL**; borrower excess **1,538.8745705 TBILL** (or a hold if deauthorized) |
+| 12 | Lender | `claim_default(2)` | lender **51,554.9828179 TBILL**; borrower excess **1,537.8006873 TBILL** (or a hold if deauthorized) |
 
+> Step 12 uses one minimum-accrual day at 6% (`interest = 83,333,333` = 8.3333333 TUSDC): debt `500,083.3333333` TUSDC,
+> lender share `ceil(debt / 0.97)` = `515,549,828,179` units, excess `530,927,835,052 − 515,549,828,179 = 15,378,006,873`
+> units. (An earlier version of this table reused the 5.25% close-out numbers by mistake.)
+>
 > Step 10's collateral uses the **current** NAV (0.97): the same 3% haircut now needs 53,092.7835052 TBILL instead of
 > 51,500 at par. That is a nice teaching moment for the video — mention it.
 

@@ -22,19 +22,19 @@ honest counterpart to the frozen specs.
 | Verify | ✅ honest pre-deployment state, commands, re-check | `/verify` |
 | Read APIs | ✅ fixture-backed JSON | `/api/{book,trades,trades/[id],stats,nav,issuer,verify,health}` |
 | Wallet UI | ✅ connect, demo session, network + role display | `components/wallet` |
-| Contracts | ✅ written (`apstar-desk`, `apstar-oracle`, `mock-collateral`) — **not compiled** in this sandbox | `contracts/` |
-| Contract tests | ✅ 37 desk + 13 oracle tests written; not executed here | `contracts/*/src/test.rs` |
+| Contracts | ✅ compile, lint and build wasm (`apstar-desk`, `apstar-oracle`, `mock-collateral`) | `contracts/` |
+| Contract tests | ✅ 68 pass (50 desk + 18 oracle): events, auth, error coverage, scenario, invariants | `contracts/*/src/test.rs` |
 | Indexer/Postgres | ⏳ API routes return fixtures; schema not migrated | AP-033…AP-038 |
 | Real signing | ⏳ buttons prepare and explain; no tx is sent | AP-042 |
 
 The contracts are implemented to the frozen ABI in docs 03/04 (29 desk entrypoints, 34 desk error codes,
-SEP-40 oracle, typed events, `I256` math, two-hold compliance path). This sandbox has no Rust toolchain, so
-they have **not been compiled or tested**; the first build should be run on a machine with Rust:
+SEP-40 oracle, typed events, `I256` math, two-hold compliance path). They compile, lint, test and build wasm.
+`stellar-cli` **v30.1.0+** is required for the wasm build (`soroban-sdk` 30 rejects older CLIs).
 
 ```bash
 cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-stellar contract build
+cargo test --workspace                     # 50 desk + 18 oracle tests pass
+stellar contract build                     # apstar_desk.wasm, apstar_oracle.wasm, mock_collateral.wasm
 ```
 
 The frontend is still deliberately in **fixture mode** (`NEXT_PUBLIC_DATA_SOURCE=fixture`) and every app screen shows a
@@ -108,8 +108,9 @@ No environment variables are required for fixture mode; `.env.example` documents
 
 ## 6. What is honestly not done
 
-- Contracts are written but uncompiled: the sandbox cannot install a Rust toolchain. A first build may surface
-  SDK client-method or lint drift, but the ABI, math, storage and error codes follow docs 03/04.
+- Contracts compile, lint, test (68 tests) and build wasm. Remaining gaps: `AlreadyInitialized`, `NotInitialized` and
+  `Overflow` are defensive variants with no reachable trigger; the successful `upgrade` path (wasm upload) is not
+  exercised; fuzz coverage is a deterministic 48-action sequence; the auth mutation spot-check was not run.
 - No wallet signature is requested; demo actions explain what would be signed.
 - No Postgres/indexer; `/api/*` serves fixtures from memory.
 - No evidence hashes, so `/verify` is deliberately red/amber and `pnpm verify` does not exist yet.

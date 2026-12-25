@@ -234,7 +234,7 @@ adds too much time, keep P-01/P-02 with a deterministic pseudo-random sequence.
 | `apps/web/lib/tx.test.ts` | error mapping from simulation/tx results; poll state machine (NOT_FOUND → SUCCESS / FAILED / timeout) |
 
 Golden values (copy from doc 02 §5.9): collateral `1_020_000_000_000`; 1-day interest `145_833_333`; fee `14_583_333`;
-7-day interest `1_020_833_331`; ratio at 0.97 `9_894`; top-up `21_389_991_410`.
+7-day interest `1_020_833_333`; ratio at 0.97 `9_892`; top-up `21_388_960_482`.
 
 ---
 

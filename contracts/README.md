@@ -29,9 +29,8 @@ stellar contract build
 ls target/wasm32v1-none/release/*.wasm
 ```
 
-> **Status:** this code was written in an environment without a Rust toolchain, so it has **not** been
-> compiled. The structure, math, storage keys and ABI follow the specs exactly; expect the usual
-> first-build cleanup (clippy style lints, any SDK client-method naming drift) on a machine with Rust.
+> **Status:** compiles, passes `cargo fmt --check`, `cargo clippy -D warnings` and 68 tests (50 desk + 18 oracle),
+> and builds all three wasm artifacts with `stellar-cli` **v30.1.0+** (required by `soroban-sdk` 30.1.0).
 > Nothing else in the repository depends on it yet, so the web app's fixture mode remains unaffected.
 
 ## Desk API (29 entrypoints)
