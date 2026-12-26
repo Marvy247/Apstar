@@ -11,7 +11,8 @@ honest counterpart to the frozen specs.
 
 | Area | State | Where |
 | --- | --- | --- |
-| Monorepo | ✅ pnpm workspace (`apps/*`) | `package.json`, `pnpm-workspace.yaml` |
+| Monorepo | ✅ pnpm workspace (`apps/*`, `packages/*`) | `package.json`, `pnpm-workspace.yaml` |
+| Shared packages | ✅ `@apstar/shared` (math, errors, schemas, events) + `@apstar/config` (networks, manifest, env); 63 Vitest tests | `packages/shared`, `packages/config` |
 | Web app | ✅ Next 16.5.3 · React 19.3.1 · Tailwind 4.3.5 | `apps/web` |
 | Landing page | ✅ full narrative, live fixture stats | `/` |
 | Offer book | ✅ filters, sort, post/open dialogs, quote preview | `/desk` |
@@ -120,8 +121,9 @@ No environment variables are required for fixture mode; `.env.example` documents
   exercised; fuzz coverage is a deterministic 48-action sequence; the auth mutation spot-check was not run.
 - No wallet signature is requested; demo actions explain what would be signed.
 - No Postgres/indexer; `/api/*` serves fixtures from memory.
-- Evidence contains only the deploy, NAV, `post_offer` and first `open` hashes; the full lifecycle demo script and
-  `pnpm verify` re-check do not exist yet. `/verify` still serves fixtures, so it does not reflect the live deployment.
+- Evidence contains the setup, mint, deploy, NAV, `post_offer` and first `open` hashes (26 transactions); the full
+  lifecycle demo script and `pnpm verify` re-check do not exist yet. `/verify` still serves fixtures, so it does not
+  reflect the live deployment.
 - No screenshots in `evidence/screens/` yet.
 
 Nothing in the UI claims otherwise: the demo banner, the verify page and the fixture-aware labels are part of the

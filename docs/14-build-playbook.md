@@ -103,6 +103,11 @@ Steps:
 
 **Done when:** building with a missing `NEXT_PUBLIC_DESK_ID` produces one clear error; with the full manifest it builds.
 
+**Status:** ✅ 2026-12-26 · f66b631 — `packages/config` (networks, manifest zod schema, env parsing),
+`apps/web/lib/config.ts` + `assertConfig()` in the root layout, `.env.example` lists every key from docs/01 §9.1, and
+`scripts/check-deployment.ts` validates with the shared schema. Fixture mode builds without env; chain mode lists
+missing keys in one error.
+
 ---
 
 ### AP-005 · Shared logic package — P0 · 3 h
@@ -125,6 +130,10 @@ Steps:
 **Done when:** `pnpm test` passes and every golden value matches the spec to the unit.
 
 **Spec:** docs/09 golden values corrected to match docs/02 §5.9 (`1_020_833_333`, `9_892`, `21_388_960_482`).
+
+**Status:** ✅ 2026-12-26 · f66b631 — `packages/shared` (amount, math, error map 1–34, API/event schemas); 49 shared
++ 14 config Vitest tests pass and every doc 02 §5.9 golden value matches. Spec: docs/09 C-38 corrected to
+`1_020_833_333`.
 
 ---
 
