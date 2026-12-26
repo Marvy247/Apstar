@@ -41,7 +41,7 @@ Rules:
 - Clear space = 25% of tile width on all sides.
 - On light backgrounds (docs, slide decks), invert: tile `#0B1220`, star `#FBBF24`, arc `#0EA5E9`.
 - Never stretch, rotate, outline, or place the mark on a busy photo.
-- Files to produce: `apps/web/public/brand/mark.svg`, `mark-light.svg`, `wordmark.svg`, `favicon.svg`, `og.png`
+- Files to produce: `dashboard/public/brand/mark.svg`, `mark-light.svg`, `wordmark.svg`, `favicon.svg`, `og.png`
   (1200×630), `apple-touch-icon.png` (180×180).
 
 ### 1.2 Wordmark
@@ -305,7 +305,7 @@ Never use crypto-specific logos without permission; a text chip "Stellar" is eno
 ## 9. Tailwind 4 setup
 
 ```css
-/* apps/web/app/globals.css */
+/* dashboard/app/globals.css */
 @import "tailwindcss";
 
 @theme {

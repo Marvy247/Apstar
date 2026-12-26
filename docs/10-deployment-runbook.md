@@ -304,7 +304,7 @@ pnpm --filter web indexer:backfill         # loops until lag < 5 ledgers or 10 m
 
 ## 7. Web app deployment (Vercel)
 
-1. Import the GitHub repo; set **Root Directory** to `apps/web` (or use the root with a monorepo build).
+1. Import the GitHub repo; set **Root Directory** to `dashboard` (or use the root with a monorepo build).
 2. Build command `pnpm build`, install `pnpm install --frozen-lockfile`, Node 22.
 3. Environment variables: all `NEXT_PUBLIC_*` from the manifest, plus `DATABASE_URL`, `CRON_SECRET`,
    `INDEXER_START_LEDGER`, `INDEXER_SOURCE`, `REDSTONE_MAINNET_FEED` (optional).
@@ -321,7 +321,7 @@ pnpm --filter web indexer:backfill         # loops until lag < 5 ledgers or 10 m
 
 ### 7.1 Evidence in the deployed app
 
-`scripts/publish-evidence.ts` copies `evidence/evidence.json` to `apps/web/data/evidence.json` so the static verify page
+`scripts/publish-evidence.ts` copies `evidence/evidence.json` to `dashboard/data/evidence.json` so the static verify page
 can import it at build time. Re-run and redeploy after regenerating evidence. The `/api/verify` route re-reads chain
 state; the imported file only supplies the list of hashes.
 

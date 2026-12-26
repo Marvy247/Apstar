@@ -58,7 +58,7 @@ them afterwards. This is both a security property and the answer to "why should 
 | TBILL SAC | Built-in Stellar Asset Contract | Collateral token with issuer flags; authorization state is the compliance source of truth | — |
 | TUSDC SAC | Built-in SAC | Cash leg; labelled test dollar (1:1 demo value) | — |
 | Web app | Next.js 16 / React 19 / Tailwind 4 | Screens, wallet connection, transaction assembly + simulation + signing, server-side reads, API | Hold user keys; sign for users; fabricate on-chain data |
-| Indexer | TypeScript worker in `apps/web` | Poll RPC `getEvents`, decode, upsert read models, persist cursor, backfill | Write to chain; mutate business state independently of events |
+| Indexer | TypeScript worker in `dashboard` | Poll RPC `getEvents`, decode, upsert read models, persist cursor, backfill | Write to chain; mutate business state independently of events |
 | Verify service | Next.js route + script | Re-read evidence tx hashes and contract wasm hashes from RPC; report drift | Trust a cached "verified" flag without re-checking |
 | Scripts | Bash + TypeScript | Issue assets, set flags, deploy, e2e lifecycle, evidence generation, bindings | Run in production |
 
@@ -130,7 +130,7 @@ Apstar/
 │   ├── shared/                    # zod schemas, types, formatting, constants
 │   └── config/                    # network config + asset registry + deployment loader
 │
-├── apps/web/
+├── dashboard/
 │   ├── app/
 │   │   ├── (marketing)/page.tsx        # landing
 │   │   ├── desk/page.tsx
@@ -172,7 +172,7 @@ Apstar/
   DB imports.
 - `packages/config` owns network passphrase, RPC/Horizon URLs, deployment JSON parsing, asset registry type. Reads
   `deployments/testnet.json` at build time; no network calls.
-- `apps/web/lib/db` is server-only. Importing it from a client component is a build error by convention (add
+- `dashboard/lib/db` is server-only. Importing it from a client component is a build error by convention (add
   `server-only`).
 
 ---
@@ -229,7 +229,7 @@ strip = "symbols"
 | `@playwright/test` | latest | Smoke e2e |
 | Postgres | 16+ | Neon / Supabase / Vercel Postgres / local docker |
 
-**Lockfile rule:** `pnpm-lock.yaml` and `Cargo.lock` are committed. No `^` ranges in `apps/web/package.json` for
+**Lockfile rule:** `pnpm-lock.yaml` and `Cargo.lock` are committed. No `^` ranges in `dashboard/package.json` for
 `next`, `react`, `@stellar/stellar-sdk`, or the wallets kit — pin exact versions for reproducibility.
 
 ### 5.3 Services

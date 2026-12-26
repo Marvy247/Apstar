@@ -7,7 +7,7 @@ it is never the source of truth. Everything it returns carries a ledger referenc
 freshness.
 
 ```
-apps/web/
+dashboard/
 ├── app/api/{book,trades,nav,stats,verify,health,indexer}/route.ts
 ├── lib/chain/{rpc.ts,decode.ts,reads.ts,submit.ts}
 ├── lib/db/{index.ts,schema.ts,queries.ts}
@@ -181,7 +181,7 @@ create table if not exists parties (
 ### 3.2 Drizzle schema (excerpt)
 
 ```ts
-// apps/web/lib/db/schema.ts
+// dashboard/lib/db/schema.ts
 import { pgTable, bigint, integer, text, numeric, jsonb, timestamp, primaryKey, index } from "drizzle-orm/pg-core";
 
 export const trades = pgTable("trades", {

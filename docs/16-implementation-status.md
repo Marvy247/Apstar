@@ -1,9 +1,8 @@
 # 16 · Implementation status
 
-**Updated:** 2026-12-26 · **Branch:** `main`
+**Updated:** 2026-12-26 · **Branch:** `main` · **Last code commit:** `0cfd22b`
 
-This file records what is actually built, what is simulated, and the exact seam where the chain plugs in. It is the
-honest counterpart to the frozen specs.
+This file records what is actually built, what is simulated, and where the chain plugs in.
 
 ---
 
@@ -11,28 +10,31 @@ honest counterpart to the frozen specs.
 
 | Area | State | Where |
 | --- | --- | --- |
-| Monorepo | ✅ pnpm workspace (`apps/*`, `packages/*`) | `package.json`, `pnpm-workspace.yaml` |
-| Shared packages | ✅ `@apstar/shared` (math, errors, schemas, events) + `@apstar/config` (networks, manifest, env); 63 Vitest tests | `packages/shared`, `packages/config` |
-| Web app | ✅ Next 16.5.3 · React 19.3.1 · Tailwind 4.3.5 | `apps/web` |
-| Landing page | ✅ full narrative, live fixture stats | `/` |
+| Monorepo | ✅ pnpm workspace (`dashboard`, `packages/*`, `packages/bindings/*`) | `pnpm-workspace.yaml` |
+| Shared packages | ✅ `@apstar/shared` + `@apstar/config`; 63 Vitest tests | `packages/shared`, `packages/config` |
+| Web app | ✅ Next 16.5.3 · React 19.3.1 · Tailwind 4.3.5, ported into the template folder; `apps/` removed | `dashboard/` |
+| Landing page | ✅ full narrative, desk preview | `/` |
 | Offer book | ✅ filters, sort, post/open dialogs, quote preview | `/desk` |
 | Blotter | ✅ tabs, next-action logic, holds column | `/blotter` |
 | Trade detail | ✅ metrics, NAV chart, terms, timeline, holds, action panel | `/trades/[id]` |
 | Issuer console | ✅ flags, authorization table, NAV publish, holds | `/issuer` |
 | Transparency | ✅ NAV history, sources, deployment facts | `/transparency` |
-| Verify | ✅ honest pre-deployment state, commands, re-check | `/verify` |
-| Read APIs | ✅ fixture-backed JSON | `/api/{book,trades,trades/[id],stats,nav,issuer,verify,health}` |
-| Wallet UI | ✅ connect, demo session, network + role display | `components/wallet` |
-| Contracts | ✅ compile, lint and build wasm (`apstar-desk`, `apstar-oracle`, `mock-collateral`) | `contracts/` |
-| Contract tests | ✅ 68 pass (50 desk + 18 oracle): events, auth, error coverage, scenario, invariants | `contracts/*/src/test.rs` |
-| Testnet assets | ✅ TBILL (flags 11) + TUSDC (flags 0) SACs live, exact demo balances, desk authorized | `scripts/issue-assets.ts`, `scripts/check-assets.ts` |
-| Testnet contracts | ✅ oracle + desk live; NAV 1.0000, first atomic open (trade #1) | `deployments/testnet.json`, `evidence/evidence.json` |
-| Indexer/Postgres | ⏳ API routes return fixtures; schema not migrated | AP-033…AP-038 |
-| Real signing | ⏳ buttons prepare and explain; no tx is sent | AP-042 |
+| Verify | ✅ live RPC check of 26 hashes and 2 wasm hashes | `/verify` |
+| Wallet UI | ✅ connect, demo session, network + role display, `signTransaction` | `components/wallet` |
+| Transaction pipeline | [~] state machine, error map, action builders, hooks; no browser-wallet QA yet | `lib/chain/tx.ts`, `lib/chain/actions.ts` |
+| Contracts | ✅ compile, lint, build wasm | `contracts/` |
+| Contract tests | ✅ 68 pass (50 desk + 18 oracle) | `contracts/*/src/test.rs` |
+| Testnet assets | ✅ TBILL (flags 11) + TUSDC (flags 0) SACs live | `scripts/issue-assets.ts` |
+| Testnet contracts | ✅ oracle + desk live; NAV 1.0000, first atomic open (trade #1) | `deployments/testnet.json` |
+| Indexer + Postgres | ✅ Drizzle schema, migration, live index run (7 events), idempotent second run | `dashboard/lib/db`, `dashboard/lib/chain/indexer.ts` |
+| Read APIs | [~] DB + live quote for trades; `/api/book` has no open row until a new offer is posted | `/api/*` |
+| Verify / health | ✅ verify 26/26 + 2/2; health logic in place (RPC is intermittent from the build machine) | `/api/verify`, `/api/health` |
+| Tests | ✅ 88 Vitest tests (63 packages + 25 web), 8 Playwright smoke tests | `pnpm test`, `pnpm e2e` |
+| Demo lifecycle script | [ ] `run-demo.sh` not written | AP-054 |
+| Live deployment | [ ] Vercel + Neon, CI on GitHub, video, BUIDL need external accounts | AP-055…AP-064 |
 
 The contracts are implemented to the frozen ABI in docs 03/04 (29 desk entrypoints, 34 desk error codes,
-SEP-40 oracle, typed events, `I256` math, two-hold compliance path). They compile, lint, test and build wasm.
-`stellar-cli` **v30.1.0+** is required for the wasm build (`soroban-sdk` 30 rejects older CLIs).
+SEP-40 oracle, typed events, `I256` math, two-hold compliance path).
 
 ```bash
 cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings
@@ -42,89 +44,57 @@ stellar contract build                     # apstar_desk.wasm, apstar_oracle.was
 
 Live testnet deployment (2026-12-26): oracle `CBZ5X6LDTW7B25MSITGWTNRQRPJX4MCBK2B7LSTM7NEY7TGZVNB6UEPW`, desk
 `CAS3GP3O4V6GO5PX33HKMIA65XETAXTTHPKXVS2IHVHXSWWO7MJYL4NO`, TBILL SAC `CDH5EF7AG4EB2GSDF7KWXAN6Y4WC755PRJJZ2REYVY2MNXHYXECMXN45`,
-TUSDC SAC `CBNGH7APHBJHYG7J7SAO5QLOVYBLF6NDZZ5YRYERDWZX4ORFVPX6O7UY`. `pnpm verify:setup` passes; deploy, NAV,
-offer and open hashes are in `evidence/evidence.json`.
-
-The frontend is still deliberately in **fixture mode** (`NEXT_PUBLIC_DATA_SOURCE=fixture`): it does not yet read the
-live manifest or chain state (AP-033 onward).
+TUSDC SAC `CBNGH7APHBJHYG7J7SAO5QLOVYBLF6NDZZ5YRYERDWZX4ORFVPX6O7UY`. `pnpm verify:setup` passes; `pnpm verify`
+passes 26/26 transactions and 2/2 wasm hashes.
 
 ---
 
 ## 2. Stack decisions
 
-- The dashboard template (`dashboard/`) was **ported into** `apps/web` rather than upgraded in place: its shadcn
-  primitives, Radix dependencies and layout patterns were reused, while the design system was re-implemented with
-  Tailwind 4 `@theme` tokens from doc 08.
+- The dashboard template folder (`dashboard/`) now **is** the web app. The full Apstar frontend was moved into it
+  and `apps/web` was deleted. Workspace packages are `dashboard`, `packages/*`, `packages/bindings/*`.
 - Pinned: `next@16.5.3`, `react@19.3.1`, `tailwindcss@4.3.5`, `@creit.tech/stellar-wallets-kit@2.8.0`,
-  `@stellar/stellar-sdk@17.5.0`.
-- Dark-only. No theme switcher, no light mode (doc 08).
-- Wallet kit is imported dynamically inside the connect handler, so it never enters the server bundle and a missing
-  extension cannot break SSR.
+  `@stellar/stellar-sdk@17.5.0`, `drizzle-orm@0.45.4`, `pg@8.23.1`, `vitest@5.1.2`, `@playwright/test`.
+- Dark-only. Wallet kit is imported dynamically, so it never enters the server bundle.
 
 ---
 
-## 3. Data flow (fixture mode)
+## 3. Data sources
 
-```
-lib/fixtures.ts   spec-derived world (offers, trades, NAV history, holds)
-        │
-lib/data.ts       getBook / getTrade / getStats / getIssuer / getVerify / getHealth
-        │                         │
-server components              /api/* route handlers
-        │                         │
-        └──────── pages ──────────┘
-```
+- **Fixture mode (default on the pages):** `dashboard/lib/fixtures.ts` + `lib/data.ts` provide the spec worked
+  example. The UI shows a “Demo data” banner.
+- **Live API mode:** with `DATABASE_URL` set, `/api/*` reads Postgres and live contract quotes. `pnpm db:migrate`,
+  `pnpm seed-parties` and `pnpm indexer:once` (with `NODE_OPTIONS='--conditions=react-server'`) populate it.
+- **Verify:** always live — reads `evidence/evidence.json`, calls RPC `getTransaction` for every hash and compares
+  on-chain wasm hashes with the manifest.
+- **Wallet actions:** demo sessions stay simulated. Wallet sessions use `lib/chain/tx.ts` and the generated
+  bindings to simulate, sign, submit and poll. This path has unit tests but has not been run with a real browser
+  wallet yet.
 
-All amounts are **strings in token base units** at the API boundary and `bigint` inside the math helpers
-(`lib/math.ts`), mirroring `docs/02 §5`. The fixture numbers are the spec's worked example:
-
-- Open collateral at NAV 1.0000: `102,000 TBILL` for `100,000 TUSDC` at 5.25% / 2%.
-- Topped-up collateral: `104,138.8960482 TBILL`; ratio `9,892 bps` at NAV 0.97.
-- 50k default: lender `51,553.9089347`, borrower excess `1,538.8745705` — both held in the demo because the issuer
-  deauthorized the recipients.
+All amounts are strings in token base units at the API boundary and `bigint` inside the math helpers.
 
 ---
 
-## 4. Chain integration seam
+## 4. Known gaps
 
-1. `scripts/issue-assets.ts` + `scripts/deploy-testnet.sh` write `deployments/testnet.json` (doc 10).
-2. `@apstar/bindings` (generated by `stellar contract bindings typescript`) wraps the deployed
-   `apstar_desk`/`apstar_oracle` wasm in `contracts/`.
-3. `lib/data.ts` swaps fixtures for:
-   - indexer read models (book/trades) via Postgres, and
-   - live `quote()`/`nav` reads via simulation.
-4. `NEXT_PUBLIC_DATA_SOURCE=chain` flips the banner and enables the tx pipeline in `lib/chain/tx.ts` (AP-042).
-
-The TypeScript types in `lib/types.ts` intentionally mirror doc 03 (`Quote`, `Hold`, `TradeStatus`) so the swap does not
-change component code.
+1. Pages do not yet read from the React Query hooks/APIs; they render fixture data. The live `/verify` page and
+   `/api/*` endpoints are real.
+2. `/api/book` returns an empty list on the current chain state because offer #1 is filled. Post an open offer to
+   see a row.
+3. `scripts/run-demo.sh` (full lifecycle with holds and assertions) is not written.
+4. Vercel/Neon deployment, GitHub CI run, final screenshots and demo video are pending external accounts.
+5. The testnet RPC occasionally times out from the build machine; API reads retry up to 5 times.
 
 ---
 
-## 5. Run it
+## 5. Commands
 
 ```bash
-pnpm install
-pnpm dev          # http://localhost:3000
-pnpm typecheck
-pnpm lint
-pnpm build
+pnpm dev                 # dashboard on :3000 (fixture mode)
+pnpm test                # 63 package tests + 25 web tests
+pnpm e2e                 # Playwright smoke tests (uses local Chrome or CI Chromium)
+pnpm verify              # evidence + wasm check against RPC
+pnpm publish:evidence    # copy evidence + manifest into dashboard/ for builds
+pnpm bindings:smoke      # generated bindings against live contracts
+NODE_OPTIONS='--conditions=react-server' pnpm indexer:once
 ```
-
-No environment variables are required for fixture mode; `.env.example` documents the chain-mode keys.
-
----
-
-## 6. What is honestly not done
-
-- Contracts compile, lint, test (68 tests) and build wasm. Remaining gaps: `AlreadyInitialized`, `NotInitialized` and
-  `Overflow` are defensive variants with no reachable trigger; the successful `upgrade` path (wasm upload) is not
-  exercised; fuzz coverage is a deterministic 48-action sequence; the auth mutation spot-check was not run.
-- No wallet signature is requested; demo actions explain what would be signed.
-- No Postgres/indexer; `/api/*` serves fixtures from memory.
-- Evidence contains the setup, mint, deploy, NAV, `post_offer` and first `open` hashes (26 transactions); the full
-  lifecycle demo script and `pnpm verify` re-check do not exist yet. `/verify` still serves fixtures, so it does not
-  reflect the live deployment.
-- No screenshots in `evidence/screens/` yet.
-
-Nothing in the UI claims otherwise: the demo banner, the verify page and the fixture-aware labels are part of the
-compliance posture, not decoration.

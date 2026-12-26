@@ -8,7 +8,26 @@ actual/360. The issuer's own transfer controls (`AUTH_REQUIRED`, `AUTH_REVOCABLE
 decide who may hold the collateral, so regulated fund tokens can be financed without a bespoke permission layer.
 
 > Formerly **Apogee Repo** (working name used during research). The product, contracts, packages and brand are
-> now **Apstar**. `docs/00-product-vision.md` records the rename and the naming rationale.
+> now **Apstar**. `docs/00-product-vision.md` records the rename and the rationale.
+
+---
+
+## Live testnet deployment (2026-12-26)
+
+| Item | Value |
+| --- | --- |
+| Network | Stellar testnet (Protocol 30) |
+| `apstar_desk` | `CAS3GP3O4V6GO5PX33HKMIA65XETAXTTHPKXVS2IHVHXSWWO7MJYL4NO` |
+| `apstar_oracle` | `CBZ5X6LDTW7B25MSITGWTNRQRPJX4MCBK2B7LSTM7NEY7TGZVNB6UEPW` |
+| TBILL SAC | `CDH5EF7AG4EB2GSDF7KWXAN6Y4WC755PRJJZ2REYVY2MNXHYXECMXN45` |
+| TUSDC SAC | `CBNGH7APHBJHYG7J7SAO5QLOVYBLF6NDZZ5YRYERDWZX4ORFVPX6O7UY` |
+| Desk wasm hash | `5483a97b93f1ecc04be67c408db0442952b9a2b5a5add4046973fb637a1d292c` |
+| Oracle wasm hash | `ea244ca0c4a46dc12d048dfb93168f9e5a84fb85c556011dfde285564095c2e7` |
+| Evidence | 26/26 transactions SUCCESS, 2/2 wasm hashes match (`pnpm verify`) |
+| Web app | not deployed yet — see “Remaining work” |
+
+The first live atomic open (trade #1: 102,000 TBILL in, 100,000 TUSDC out) is `1f3f12…ac11`, with
+`post_offer` `d6a18f…84ed`. Full hashes: `evidence/evidence.json` and `deployments/testnet.json`.
 
 ---
 
@@ -22,116 +41,129 @@ decide who may hold the collateral, so regulated fund tokens can be financed wit
 | SDF's stated next step | assets *"posted as collateral, financed in repo, or spent in a payment"* | Stellar 2026 year in review |
 
 Holders who need short-term liquidity must redeem: cut-off times, T+1 settlement, fees, lost yield. Pooled lenders
-(Blend, Templar) cannot absorb daily-NAV, transfer-restricted fund shares at scale — they depend on 24/7 prices and
-liquidation bots, and they freeze when a feed goes stale. Banks do repo, but only on permissioned ledgers that
-fintechs, anchors, market makers and crypto-native funds cannot access.
+(Blend, Templar) cannot absorb daily-NAV, transfer-restricted fund shares at scale. Banks do repo, but only on
+permissioned ledgers.
 
 **Apstar is the missing primitive: a fixed-term, fixed-rate, bilateral repo desk on a public chain.**
 
 ---
 
-## What we are building
+## What is in the repository
 
-1. **`apstar_desk` (Soroban / Rust SDK 30)** — escrowed cash offers, atomic delivery-versus-payment, SEP-40 NAV
-   haircuts, margin calls with top-ups, roll, repurchase close, default close-out with excess returned, and
-   issuer-aware "compliance hold" delivery.
-2. **`apstar_oracle` (Soroban)** — a SEP-40 compliant NAV feed with a bounded price history, staleness metadata and
-   the exact consumer interface used by Reflector and RedStone, so production swaps feed by config.
-3. **`apps/web` (Next.js 16 / React 19)** — desk (live offer book), blotter, trade detail with on-chain event
-   timeline and actions, issuer console, live transparency page and a verifiable proof page.
-
-Everything the demo claims has a transaction hash in `evidence/evidence.json`, re-checkable with `pnpm verify`.
+1. **`contracts/apstar-desk` (Soroban / Rust SDK 30)** — escrowed cash offers, atomic delivery-versus-payment,
+   SEP-40 NAV haircuts, margin calls with top-ups, roll, repurchase close, default close-out with excess returned,
+   and issuer-aware “compliance hold” delivery. 50 Rust tests.
+2. **`contracts/apstar-oracle` (Soroban)** — SEP-40 NAV feed with bounded price history, staleness metadata and
+   the consumer interface used by Reflector and RedStone. 18 Rust tests.
+3. **`dashboard/` (Next.js 16 / React 19 / Tailwind 4)** — the Apstar frontend: landing, desk, blotter, trade
+   detail, issuer console, transparency and verify pages. The original dashboard template was ported into this app.
+4. **`packages/shared` and `packages/config`** — integer math matching the contracts, error copy, API/event schemas,
+   network constants and the manifest loader.
+5. **`packages/bindings/{desk,oracle,tbill,tusc}`** — generated TypeScript bindings for the live contracts.
+6. **Backend inside `dashboard/`** — Drizzle + Postgres read model, event indexer, `/api/book`, `/api/trades`,
+   `/api/trades/[id]`, `/api/nav`, `/api/stats`, `/api/verify`, `/api/health` and the secured `/api/indexer/run`.
+7. **Scripts and evidence** — testnet bootstrap/deploy, evidence verification (`pnpm verify`), screenshots in
+   `evidence/screens/`.
 
 ---
 
-## Repository status
+## Status (honest)
 
 | Area | State |
 | --- | --- |
-| Research (ecosystem, competition, concept scoring, delivery plan) | ✅ complete — `stellar-hackathon-project-research/` |
-| Implementation specification (this doc set) | ✅ complete — `docs/` |
-| Web app (`apps/web`, Next 16 · React 19 · Tailwind 4) | ✅ implemented in fixture mode — all seven routes |
-| Read APIs (`/api/book`, `/trades`, `/trades/[id]`, `/stats`, `/nav`, `/issuer`, `/verify`, `/health`) | ✅ fixture-backed, zod-shaped |
-| `apstar_desk` / `apstar_oracle` contracts | ✅ written in `contracts/` (soroban-sdk 30.1.0) — uncompiled in this sandbox |
-| Contract tests | ✅ 50 tests written (37 desk + 13 oracle; `cargo test --workspace`, not yet run) |
-| Indexer + Postgres | ⏳ API routes serve fixtures until AP-033…AP-038 |
-| Testnet deployment + evidence | ⏳ `/verify` shows an honest pre-deployment state |
-| UI template | `dashboard/` — ported into `apps/web`, kept as the design source |
+| Contracts, clippy, wasm build, 68 Rust tests | ✅ pass |
+| Testnet assets + contracts + first atomic open | ✅ live; hashes in `evidence/` |
+| Shared/config packages + Vitest (63 tests) | ✅ pass |
+| Frontend in `dashboard/` (all seven routes) | ✅ built and Playwright smoke-tested in fixture mode |
+| DB schema, migration, indexer, label seed | ✅ tested against local Postgres and live testnet events |
+| Read APIs, verify, health, indexer route | ✅ implemented; DB/verify/indexer routes checked live, health depends on RPC uptime |
+| Verify page | ✅ live 26/26 evidence + 2/2 wasm |
+| Wallet signing pipeline | [~] code + unit tests present; not tested with a browser wallet |
+| Pages reading live APIs | [ ] pages still render fixture data; APIs and hooks are live-ready |
+| Full `run-demo.sh` lifecycle script | [ ] not written yet |
+| Vercel + Neon deployment, CI on GitHub, demo video, BUIDL | [ ] need external accounts/secrets |
 
-The build is driven by [`docs/14-build-playbook.md`](docs/14-build-playbook.md): numbered task cards with commands,
-files, acceptance criteria and definition-of-done. Start there. What is actually built versus simulated is recorded in
-[`docs/16-implementation-status.md`](docs/16-implementation-status.md).
+What is actually built versus simulated is tracked in
+[`docs/16-implementation-status.md`](docs/16-implementation-status.md) and
+[`docs/14-build-playbook.md`](docs/14-build-playbook.md).
 
 ---
 
-## Run the app
+## Run locally
 
 ```bash
 pnpm install
-pnpm dev          # http://localhost:3000
-pnpm typecheck
-pnpm lint
-pnpm build
+pnpm dev                 # http://localhost:3000 (fixture mode, no env needed)
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+pnpm e2e                 # Playwright smoke tests (fixture mode)
 
-# contracts (requires Rust + stellar-cli)
+# contracts (Rust + stellar-cli 30.1.0)
 cargo test --workspace
 stellar contract build
 ```
 
-| Route | What it does |
+### Live backend mode (optional)
+
+```bash
+# local Postgres (or Neon); any URL works
+docker run -d --name apstar-pg -p 55432:5432 -e POSTGRES_USER=apstar -e POSTGRES_PASSWORD=apstar -e POSTGRES_DB=apstar postgres:16
+export DATABASE_URL='postgres://apstar:apstar@localhost:55432/apstar'
+pnpm db:migrate
+pnpm seed-parties
+NODE_OPTIONS='--conditions=react-server' pnpm indexer:once   # indexes live testnet events
+pnpm --filter @apstar/web start                               # /api/* now reads Postgres + RPC
+pnpm verify                                                   # re-checks every evidence hash and wasm hash
+curl -s localhost:3000/api/health | jq
+curl -s localhost:3000/api/trades/1 | jq '.data.trade.status'
+```
+
+Set `CRON_SECRET` to enable `POST /api/indexer/run` with `Authorization: Bearer $CRON_SECRET`.
+`pnpm publish:evidence` copies the manifest and evidence into `dashboard/` for a Vercel build.
+
+| Route | What it shows |
 | --- | --- |
-| `/` | Product narrative, live fixture book preview, compliance and proof sections |
+| `/` | Product narrative, desk preview, compliance and proof sections |
 | `/desk` | Offer book with filters, collateral/interest previews and post/open dialogs |
 | `/blotter` | Positions, needs-action queue, holds and close-out state |
 | `/trades/[id]` | Repo detail: `quote()` metrics, NAV chart, terms, event timeline, action panel |
-| `/issuer` | Flags, authorization table (account vs contract), NAV publish, holds |
-| `/transparency` | NAV history, data sources, deployment facts |
-| `/verify` | Pre-deployment honesty: contracts pending, evidence empty, reproduce commands |
+| `/issuer` | Flags, authorization table, NAV publish, holds |
+| `/transparency` | NAV history, sources, deployment facts |
+| `/verify` | Live on-chain verification: contracts, evidence hashes, re-check, reproduce commands |
 
-The app runs in **fixture mode** by default (`NEXT_PUBLIC_DATA_SOURCE=fixture`); every data screen shows a
-"Demo data — contracts are not deployed" banner. No transaction is ever signed or sent yet.
+`/verify` always reads live RPC and evidence. The other pages show fixture data unless switched to live queries.
 
 ---
 
-## Documentation map
+## Screenshots
 
-| Doc | What it decides |
+| | |
 | --- | --- |
-| [`docs/README.md`](docs/README.md) | Index, reading order, conventions, definition of done |
-| [`docs/00-product-vision.md`](docs/00-product-vision.md) | Problem, market evidence, personas, positioning, naming, non-goals, metrics |
-| [`docs/01-architecture.md`](docs/01-architecture.md) | System design, trust boundaries, repo layout, stack, environments, flows |
-| [`docs/02-repo-mechanics.md`](docs/02-repo-mechanics.md) | Repo primer, state machines, exact math, constants, errors, events |
-| [`docs/03-desk-contract-spec.md`](docs/03-desk-contract-spec.md) | `apstar_desk`: storage, API, pseudocode, invariants, skeleton |
-| [`docs/04-oracle-contract-spec.md`](docs/04-oracle-contract-spec.md) | `apstar_oracle`: SEP-40 interface, history, staleness, feed adapters |
-| [`docs/05-test-assets-and-issuer.md`](docs/05-test-assets-and-issuer.md) | TBILL / TUSDC, SAC flags, issuer console, mock token |
-| [`docs/06-backend-api-indexer.md`](docs/06-backend-api-indexer.md) | Indexer, Postgres schema, API contracts, cron, verification |
-| [`docs/07-frontend-spec.md`](docs/07-frontend-spec.md) | Routes, screens, components, wallet transaction pipeline, states |
-| [`docs/08-design-system.md`](docs/08-design-system.md) | Brand, tokens, typography, components, motion, data viz, copy voice |
-| [`docs/09-testing-and-qa.md`](docs/09-testing-and-qa.md) | Test matrix (30+ Rust tests), fixtures, CI gates, QA passes |
-| [`docs/10-deployment-runbook.md`](docs/10-deployment-runbook.md) | Toolchain pins, identities, deploy, bindings, Vercel, evidence |
-| [`docs/11-demo-and-submission.md`](docs/11-demo-and-submission.md) | 4-minute demo script, BUIDL copy, judge reproduction, checklist |
-| [`docs/12-delivery-plan.md`](docs/12-delivery-plan.md) | Hour-by-hour plan, epics, cut list, risks, freeze points |
-| [`docs/13-security-and-compliance.md`](docs/13-security-and-compliance.md) | Threat model, auth matrix, invariants, regulatory positioning |
-| [`docs/14-build-playbook.md`](docs/14-build-playbook.md) | Ordered AP-### task cards: the executable build plan |
-| [`docs/15-glossary-and-references.md`](docs/15-glossary-and-references.md) | Glossary, verified facts, sources, unverified items |
-| [`docs/16-implementation-status.md`](docs/16-implementation-status.md) | What is built, what is simulated, and the chain integration seam |
+| ![Landing](evidence/screens/landing.png) | ![Desk](evidence/screens/desk.png) |
+| ![Trade detail](evidence/screens/trade.png) | ![Verify](evidence/screens/verify.png) |
+| ![Blotter](evidence/screens/blotter.png) | ![Issuer](evidence/screens/issuer.png) |
+
+More: `evidence/screens/transparency.png`, `mobile-desk.png`, `mobile-landing.png`. These were captured from the
+local fixture build at 1440×900 and 390×844; recapture from the final deployment before submission.
 
 ---
 
 ## Architecture at a glance
 
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full diagram and trust boundaries.
+
 ```
-Browser (Next.js 16 / React 19 / Tailwind 4)
+Browser (Next.js 16 / React 19 / Tailwind 4 in dashboard/)
   Desk · Blotter · Trade detail · Issuer console · Transparency · Verify
-  Stellar Wallets Kit 2.8 (Varial, formerly Freighter / xBull) ── simulate → sign → submit ──┐
-                                                                        │ Soroban RPC
-Next.js route handlers + indexer worker                                 │
-  /api/book /api/trades /api/trades/[id] /api/nav /api/stats /api/verify /api/health │
-  RPC getEvents → Postgres (offers, trades, events, nav_prices, cursor)  │
-                                                                        ▼
+  Stellar Wallets Kit 2.8 (lazy) ── simulate → sign → submit ──┐
+                                                                │ Soroban RPC
+Next.js route handlers + indexer worker                         │
+  /api/book /api/trades /api/trades/[id] /api/nav /api/stats    │
+  /api/verify /api/health /api/indexer/run (secured)            │
+  RPC getEvents → Postgres (offers, trades, events, nav_prices) │
+                                                                ▼
 Stellar testnet (Protocol 30)
-  apstar_desk ── reads ──▶ apstar_oracle (SEP-40)  ·  Reflector / RedStone (SEP-40)
-      │ transfer / authorized()
+  apstar_desk ── reads ──▶ apstar_oracle (SEP-40)
+      │
       ├──▶ TBILL SAC  (AUTH_REQUIRED | AUTH_REVOCABLE | AUTH_CLAWBACK_ENABLED)
       └──▶ TUSDC SAC  (labelled test dollar)
 ```
@@ -144,26 +176,56 @@ No server-side signing keys. The indexer only reads. The issuer, lender and borr
 
 | Rubric (100 pts) | How Apstar scores |
 | --- | --- |
-| Working product (30) | Live testnet app + one-command local run + `evidence.json` with every tx hash + `pnpm verify` |
+| Working product (30) | Live testnet contracts + server APIs + verify page + one-command local run; full UI lifecycle demo still needs wallet QA and a deployment URL |
 | Innovation (25) | First public-chain term repo for tokenized Treasuries we found; compliance read from the token; on-chain margin lifecycle |
-| Market fit (25) | $6B idle / 0.1% utilized; $7.5T/month private repo precedent; SDF explicitly names repo as next step; bps-on-interest revenue |
-| Code quality (20) | 30+ Rust tests incl. real `AUTH_REQUIRED` SAC paths, clippy `-D warnings`, typed errors, generated TS bindings, zod-validated API, CI |
+| Market fit (25) | $6B idle / 0.1% utilized; $7.5T/month private repo precedent; SDF names repo as next step; bps-on-interest revenue |
+| Code quality (20) | 68 Rust tests incl. real `AUTH_REQUIRED` SAC paths, clippy `-D warnings`, typed errors, generated TS bindings, zod-validated API, Vitest + Playwright, CI |
 
 Deadline: **2026-12-29 20:00 UTC** (submit by 17:00 UTC). Build window: Dec 25 → Dec 29.
 
 ---
 
-## Honest limitations (stated up front)
+## Honest limitations
 
 - Testnet only for the hackathon. Contracts are **unaudited**.
 - Collateral (`TBILL`) and cash (`TUSDC`) are **labelled test assets**, not real fund shares or USDC. Their flags
   mirror real issuer controls but the issuer is a demo transfer agent.
-- The NAV feed is published by a demo issuer key through `apstar_oracle`; production points at RedStone/Reflector.
+- The NAV feed is published by a demo issuer key through `apstar_oracle`; production points at RedStone/Reflector
+  (the transparency page shows the production feed as unavailable until configured).
 - No retail offering, no custody of user keys, no legal wrapper. Compliance is enforced by the asset issuer's
   controls, not by the desk.
+- The UI pages currently read fixture data; the live read APIs, indexer and verify page are real. Real wallet
+  signing is coded but not yet verified with a browser wallet.
+
+---
+
+## Documentation map
+
+| Doc | What it decides |
+| --- | --- |
+| [`docs/README.md`](docs/README.md) | Index, reading order, conventions |
+| [`docs/00-product-vision.md`](docs/00-product-vision.md) | Problem, market, personas, positioning, metrics |
+| [`docs/01-architecture.md`](docs/01-architecture.md) | System design, trust boundaries, repo layout |
+| [`docs/02-repo-mechanics.md`](docs/02-repo-mechanics.md) | Repo primer, state machines, exact math, errors, events |
+| [`docs/03-desk-contract-spec.md`](docs/03-desk-contract-spec.md) | `apstar_desk` storage, API, invariants |
+| [`docs/04-oracle-contract-spec.md`](docs/04-oracle-contract-spec.md) | `apstar_oracle` SEP-40 interface |
+| [`docs/05-test-assets-and-issuer.md`](docs/05-test-assets-and-issuer.md) | TBILL / TUSDC, SAC flags, issuer console |
+| [`docs/06-backend-api-indexer.md`](docs/06-backend-api-indexer.md) | Indexer, Postgres schema, API contracts |
+| [`docs/07-frontend-spec.md`](docs/07-frontend-spec.md) | Routes, screens, components, wallet pipeline |
+| [`docs/08-design-system.md`](docs/08-design-system.md) | Brand, tokens, typography, motion, copy |
+| [`docs/09-testing-and-qa.md`](docs/09-testing-and-qa.md) | Test matrix, fixtures, CI gates, QA |
+| [`docs/10-deployment-runbook.md`](docs/10-deployment-runbook.md) | Toolchain pins, deploy, bindings, Vercel, evidence |
+| [`docs/11-demo-and-submission.md`](docs/11-demo-and-submission.md) | Demo script, BUIDL copy, checklists |
+| [`docs/12-delivery-plan.md`](docs/12-delivery-plan.md) | Plan, cut list, risks |
+| [`docs/13-security-and-compliance.md`](docs/13-security-and-compliance.md) | Threat model, invariants, positioning |
+| [`docs/14-build-playbook.md`](docs/14-build-playbook.md) | Ordered AP-### task cards and statuses |
+| [`docs/15-glossary-and-references.md`](docs/15-glossary-and-references.md) | Glossary and sources |
+| [`docs/16-implementation-status.md`](docs/16-implementation-status.md) | What is built vs simulated |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Short architecture for reviewers |
+| [`SECURITY.md`](SECURITY.md) | Disclosure policy and testnet disclaimer |
 
 ---
 
 ## License
 
-MIT (planned — added with the first contract commit).
+MIT (see [`LICENSE`](LICENSE) if present; add before submission if missing).

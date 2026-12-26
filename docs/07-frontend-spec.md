@@ -7,7 +7,7 @@ traceable to a transaction. It is **not** a generic dashboard and it is **not** 
 one job each.
 
 ```
-apps/web/app/
+dashboard/app/
 ├── (marketing)/page.tsx            # /
 ├── (app)/layout.tsx                # shell: sidebar, top bar, wallet, freshness banner
 ├── (app)/desk/page.tsx             # /desk

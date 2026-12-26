@@ -30,7 +30,7 @@ Steps:
 3. Each crate: `crate-type = ["cdylib", "rlib"]`, dev-dependency with `features = ["testutils"]`.
 4. Minimal `lib.rs` per contract: `#[contract] pub struct …` + `version()`.
 5. Add `.gitignore` entries: `target/`, `.env*` (except `.env.example`), `deployments/*.local.json`, `.stellar/`,
-   `apps/web/.next`, `node_modules`, `playwright-report`, `test-results`.
+   `dashboard/.next`, `node_modules`, `playwright-report`, `test-results`.
 6. Run the commands below.
 
 ```bash
@@ -57,10 +57,10 @@ Steps:
 
 1. `pnpm-workspace.yaml` with `apps/*`, `packages/*`; root `package.json` scripts:
    `dev`, `build`, `typecheck`, `lint`, `test`, `e2e`, `verify`, `indexer:once`.
-2. Create `apps/web` (Next 16.5.3, React 19.3.1, TypeScript 5.9 strict, Tailwind 4.3.5 via `@tailwindcss/postcss`).
+2. Create `dashboard` (Next 16.5.3, React 19.3.1, TypeScript 5.9 strict, Tailwind 4.3.5 via `@tailwindcss/postcss`).
    **Pin exact versions** for `next`, `react`, `react-dom`, `@stellar/stellar-sdk`, `@creit.tech/stellar-wallets-kit`
    (2.8.0).
-3. Add `apps/web/app/globals.css` with the `@theme` tokens from doc 08 §9; `layout.tsx` with Geist fonts and metadata.
+3. Add `dashboard/app/globals.css` with the `@theme` tokens from doc 08 §9; `layout.tsx` with Geist fonts and metadata.
 4. Placeholder routes: `/`, `/desk`, `/blotter`, `/issuer`, `/transparency`, `/verify` (each a heading).
 5. Add `postcss.config.mjs`, `tsconfig.json` path alias `@/*`.
 
@@ -86,6 +86,9 @@ Steps:
 
 **Done when:** the workflow is green on the scaffold commit; a deliberately added fake secret fails it (revert after).
 
+**Status:** [~] 2026-12-26 · 0cfd22b — `.github/workflows/ci.yml` has contracts, web (typecheck, lint, test, build, Playwright) and guardrail jobs. Local checks pass; the workflow has not run on a GitHub remote yet.
+
+
 ---
 
 ### AP-004 · Config, env and deployment schema — P0 · 1.5 h
@@ -98,13 +101,13 @@ Steps:
 1. `.env.example` with every variable from doc 01 §9.1 and comments.
 2. `packages/config`: `networks.ts` (passphrase, RPC, Horizon, explorer), `deployment.ts` (zod schema matching doc 10
    §5), `env.ts` (server and client parsing).
-3. `apps/web/lib/config.ts` loads the manifest at build time and exposes typed values.
+3. `dashboard/lib/config.ts` loads the manifest at build time and exposes typed values.
 4. A `assertConfig()` called from the app shell that throws a single, helpful error listing missing keys.
 
 **Done when:** building with a missing `NEXT_PUBLIC_DESK_ID` produces one clear error; with the full manifest it builds.
 
 **Status:** ✅ 2026-12-26 · f66b631 — `packages/config` (networks, manifest zod schema, env parsing),
-`apps/web/lib/config.ts` + `assertConfig()` in the root layout, `.env.example` lists every key from docs/01 §9.1, and
+`dashboard/lib/config.ts` + `assertConfig()` in the root layout, `.env.example` lists every key from docs/01 §9.1, and
 `scripts/check-deployment.ts` validates with the shared schema. Fixture mode builds without env; chain mode lists
 missing keys in one error.
 
@@ -380,6 +383,9 @@ Steps:
 
 **Done when:** `pnpm typecheck` passes with the generated clients and the smoke script prints real values.
 
+**Status:** ✅ 2026-12-26 · 0cfd22b — bindings generated into `packages/bindings/{desk,oracle,tbill,tusc}` from the live contracts; `pnpm bindings:smoke` passes (`desk.version = 1`, `oracle.lastprice(TBILL) = 100000000000000`).
+
+
 ---
 
 ### AP-021 · Close with accrual and holds — P0 · 3 h
@@ -590,6 +596,9 @@ Steps:
 
 **Done when:** `drizzle-kit migrate` on an empty DB creates every table and index; a smoke query returns `[]`.
 
+**Status:** ✅ 2026-12-26 · 0cfd22b — Drizzle schema for all 8 tables, migration `dashboard/db/migrations/0000_blue_exiles.sql` applied to local Postgres, typed queries and `seed-parties.ts` (6 rows) run.
+
+
 ---
 
 ### AP-034 · Event decoder and indexer worker — P0 · 4 h
@@ -608,6 +617,9 @@ Steps:
 
 **Done when:** running against the deployment reproduces the offer and trade from AP-032 in the DB.
 
+**Status:** ✅ 2026-12-26 · 0cfd22b — decoder, canonical reads and indexer worker; live run indexed 7 events, offer #1, trade #1 and the NAV price; second run reported `newEvents: 0` and advanced to the chain head.
+
+
 ---
 
 ### AP-035 · Cron endpoint, lock and auth — P0 · 1.5 h
@@ -623,6 +635,9 @@ Steps:
 4. `vercel.json` cron every minute; document the GitHub Actions fallback.
 
 **Done when:** two parallel curls produce one `200` and one `202`; an unauthenticated call returns 401.
+
+**Status:** ✅ 2026-12-26 · 0cfd22b — `GET/POST /api/indexer/run` checks the bearer token with a constant-time compare, limits 6/min, takes `pg_try_advisory_lock(771001)` and returns `202 { skipped: true }` when locked. Verified locally: 401 without auth, 200 with auth, 429 after the limit; `vercel.json` cron added.
+
 
 ---
 
@@ -642,6 +657,9 @@ Steps:
 
 **Done when:** `/api/book` lists the open offer; `/api/trades/1` returns the worked-example numbers; bad queries → 400.
 
+**Status:** [~] 2026-12-26 · 0cfd22b — DB-backed routes with zod validation, error envelope, cache headers, read rate limits and labels. `/api/trades/1` returned the live quote (`ratioBps 10198`), `/api/nav` returned the indexed price, bad queries returned 400. `/api/book` currently returns `[]` because the only live offer (#1) is filled; post a new offer to see an open row.
+
+
 ---
 
 ### AP-037 · Verify API — P0 · 2.5 h
@@ -659,6 +677,9 @@ Steps:
 
 **Done when:** `/api/verify` reports 100% success on the real deployment and fails correctly on a tampered fixture.
 
+**Status:** ✅ 2026-12-26 · 0cfd22b — `lib/verify.ts` + `/api/verify` + `pnpm verify` re-read every tx and wasm hash: 26/26 transactions SUCCESS, 2/2 contracts match. Vitest covers failed/error/invalid hashes as red.
+
+
 ---
 
 ### AP-038 · Health API — P0 · 1 h
@@ -671,6 +692,9 @@ ledgers; cached for 5 s.
 
 **Done when:** stopping the indexer raises the lag and turns the status amber; killing the DB returns 503.
 
+**Status:** [~] 2026-12-26 · 0cfd22b — `/api/health` reports DB latency, RPC head, indexer lag, last error and version, cached 5 s, 503 when DB is down or lag > 100. The testnet RPC is intermittent from this machine; retries are in place, so verify the live status after deploy.
+
+
 ---
 
 ### AP-039 · Demo labels and party registry — P1 · 1 h
@@ -681,6 +705,9 @@ ledgers; cached for 5 s.
 Steps: seed `parties` from the manifest; API joins labels into book/trades; a `label ?? truncatedAddress` helper; tests.
 
 **Done when:** the desk shows "Demo lender" and "Demo borrower" next to addresses.
+
+**Status:** ✅ 2026-12-26 · 0cfd22b — `seed-parties.ts` seeded 6 role labels from the manifest; book/trades APIs include `makerLabel`, `lenderLabel` and `borrowerLabel` (observed `Demo borrower`).
+
 
 ---
 
@@ -718,6 +745,9 @@ Steps:
 
 **Done when:** connect works in Chrome with Varial/Freighter; wrong network blocks signing; server build has no kit import.
 
+**Status:** [~] 2026-12-26 · 0cfd22b — wallet provider lazily loads the kit, persists sessions, guards testnet and exposes `signTransaction`. Browser connect with Varial/Freighter was not tested here (no wallet extension in this environment).
+
+
 ---
 
 ### AP-042 · Transaction pipeline — P0 · 3 h
@@ -737,6 +767,9 @@ Steps:
 **Done when:** `post_offer`, `open`, `close`, `margin_call`, `top_up`, `claim_default`, `release_hold` all run through
 the same function; roll works with two wallets or falls back cleanly.
 
+**Status:** [~] 2026-12-26 · 0cfd22b — `lib/chain/tx.ts` (state machine, error mapping, runTransaction), `lib/chain/actions.ts` builders for every desk/issuer action, `useDeskAction`/`useIssuerAction`; post offer, open, close, margin call, top-up, claim and roll are wired into the dialogs. Unit tests pass; real wallet signing and the two-wallet roll co-sign path were not exercised.
+
+
 ---
 
 ### AP-043 · Data hooks and query keys — P0 · 1.5 h
@@ -748,6 +781,9 @@ Steps: React Query provider; `useBook`, `useTrades`, `useTrade`, `useNav`, `useS
 per doc 07; `refetchInterval` 5 s book, 3 s quote, 30 s verify; invalidation after actions.
 
 **Done when:** a successful action refreshes the book, the trade and the stats without a full reload.
+
+**Status:** [~] 2026-12-26 · 0cfd22b — React Query provider and `useBook`, `useTrades`, `useTrade`, `useNav`, `useStats`, `useVerify`, `useHealth`, query keys and post-action invalidation exist. Pages still render fixture data from `lib/data.ts`; they are not switched to the hooks yet.
+
 
 ---
 
@@ -822,6 +858,9 @@ with `APSTAR_FIXTURE=1` mock wallet and static APIs; the eight smoke tests.
 
 **Done when:** `pnpm test` and `pnpm e2e` pass locally and in CI.
 
+**Status:** ✅ 2026-12-26 · 0cfd22b — Vitest (jsdom + node), Testing Library and 25 web tests pass; Playwright config + 8 smoke tests pass locally against Chrome (fixture mode). CI installs Chromium; the GitHub run itself is not verified.
+
+
 ---
 
 ### AP-049 · Issuer console — P1 · 3 h
@@ -862,6 +901,9 @@ Steps: contract cards (address, wasm hash, deploy tx, matches), evidence table g
 reproduce commands, test/CI badges, limitations; copy buttons; red failures.
 
 **Done when:** every demo hash appears and all rows are green; a tampered fixture shows red.
+
+**Status:** ✅ 2026-12-26 · 0cfd22b — `/verify` renders live `/api/verify` results: 26/26 evidence rows and 2/2 contract wasm matches green, with contract cards, copy buttons, re-check button and reproduce commands.
+
 
 ---
 
@@ -910,6 +952,9 @@ Steps:
 
 **Done when:** the script completes on a fresh deployment and `pnpm verify` passes every hash.
 
+**Status:** [ ] 2026-12-26 · 0cfd22b — not implemented. The full lifecycle `run-demo.sh` (including the hold scene) and its balance assertions still need to be written and run against a fresh deployment.
+
+
 ---
 
 ### AP-055 · Vercel deployment, cron and evidence publishing — P0 · 2 h
@@ -919,14 +964,17 @@ Steps:
 
 Steps:
 
-1. Vercel project (root `apps/web` or monorepo build), Node 22, env vars from the manifest.
+1. Vercel project (root `dashboard` or monorepo build), Node 22, env vars from the manifest.
 2. `vercel.json` cron every minute; `CRON_SECRET` set.
-3. `scripts/publish-evidence.ts` copies evidence into `apps/web/data/evidence.json`; rebuild after regeneration.
+3. `scripts/publish-evidence.ts` copies evidence into `dashboard/data/evidence.json`; rebuild after regeneration.
 4. Health/verify smoke; add the URL to the README/BUIDL; note the deployment commit.
 5. Security headers from doc 13 §7.1 in `next.config.ts`.
 
 **Done when:** the live app loads, `/api/health` is green, `/api/verify` is 100% green, and the cron has run at least
 once.
+
+**Status:** [~] 2026-12-26 · 0cfd22b — `vercel.json` (cron), `pnpm publish:evidence`, CSP/security headers and file tracing are in place. A real Vercel + Neon deployment needs accounts and secrets, so it is not live yet.
+
 
 ---
 
@@ -947,6 +995,9 @@ Steps:
 **Done when:** a stranger can clone, run, verify and understand the product in 10 minutes; no stale address or
 `Apogee` reference remains.
 
+**Status:** [~] 2026-12-26 · 0cfd22b — README, ARCHITECTURE.md, SECURITY.md and docs/postmortems added; live app URL and final deployment commit are still missing.
+
+
 ---
 
 ### AP-057 · Screenshots and visual QA — P1 · 1.5 h
@@ -958,6 +1009,9 @@ Steps: capture the nine images from doc 11 §7 at 1440×900 (plus 390×844 mobil
 embed in README; run the visual QA checklist from doc 08 §12; fix obvious spacing/contrast issues.
 
 **Done when:** the images match the final deployment and contain no placeholder data.
+
+**Status:** [~] 2026-12-26 · 0cfd22b — nine screenshots at 1440x900 and 390x844 are in `evidence/screens/` from the fixture build; they must be recaptured from the final live deployment.
+
 
 ---
 
@@ -971,6 +1025,9 @@ job; capture the CI run URL for the BUIDL; fix any warning rather than disabling
 
 **Done when:** the badge is green at the submitted commit and the guardrail tests were proven to fail on a fake secret.
 
+**Status:** [~] 2026-12-26 · 0cfd22b — CI has web, contracts and guardrail jobs; a green GitHub run at the submitted commit is not verified.
+
+
 ---
 
 ### AP-059 · Performance and security header audit — P1 · 1.5 h
@@ -983,6 +1040,9 @@ size (wallet kit and charts lazy-loaded); add `Cache-Control` where specified; r
 `pnpm audit` output and document accepted risks.
 
 **Done when:** performance ≥ 90 desktop on both pages, accessibility ≥ 95, no console errors from CSP.
+
+**Status:** [~] 2026-12-26 · 0cfd22b — security headers and CSP added in `dashboard/next.config.js`; Lighthouse and the CSP console check were not run.
+
 
 ---
 

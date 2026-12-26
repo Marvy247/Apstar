@@ -230,8 +230,8 @@ adds too much time, keep P-01/P-02 with a deterministic pseudo-random sequence.
 | `packages/shared/math.test.ts` | `collateralRequired`, `interest`, `fee`, `ratio`, `topUpNeeded`, `defaultSplit` reproduce doc 02 §5.9 exactly (same integers) |
 | `packages/shared/errors.test.ts` | every code 1–34 maps to the specified copy; unknown code falls back |
 | `packages/shared/schemas.test.ts` | API payload parsing; rejects missing/negative amounts; string amounts only |
-| `apps/web/lib/format.test.ts` | address truncation, hash truncation, countdown (`in 2d 3h`, `matured 4m ago`), UTC timestamps |
-| `apps/web/lib/tx.test.ts` | error mapping from simulation/tx results; poll state machine (NOT_FOUND → SUCCESS / FAILED / timeout) |
+| `dashboard/lib/format.test.ts` | address truncation, hash truncation, countdown (`in 2d 3h`, `matured 4m ago`), UTC timestamps |
+| `dashboard/lib/tx.test.ts` | error mapping from simulation/tx results; poll state machine (NOT_FOUND → SUCCESS / FAILED / timeout) |
 
 Golden values (copy from doc 02 §5.9): collateral `1_020_000_000_000`; 1-day interest `145_833_333`; fee `14_583_333`;
 7-day interest `1_020_833_333`; ratio at 0.97 `9_892`; top-up `21_388_960_482`.
@@ -256,7 +256,7 @@ Use `@testing-library/react` + `jsdom`. No snapshot tests for whole pages (britt
 
 ## 6. Playwright smoke
 
-`apps/web/e2e/smoke.spec.ts`, against `next start` with a **fixture mode** (`APSTAR_FIXTURE=1`) that serves static API
+`dashboard/e2e/smoke.spec.ts`, against `next start` with a **fixture mode** (`APSTAR_FIXTURE=1`) that serves static API
 JSON and a mock wallet injected by the test:
 
 1. Landing renders H1 and the three stats; CTA navigates to `/desk`.
