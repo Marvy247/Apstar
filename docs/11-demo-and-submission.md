@@ -40,7 +40,7 @@ Every scene must reinforce one of: **atomic**, **fixed-term**, **compliance-nati
 - [ ] Demo lender has ≥ 200,000 TUSDC; borrower has ≥ 500,000 TBILL and ≥ 5,000 TUSDC.
 - [ ] Borrower, lender, desk and fee recipient are authorized on TBILL.
 - [ ] A 7-day offer and a 60-second offer are ready to post (do not rely on old offers). Optional: `./scripts/run-demo.sh --offer-only` posts a fresh open offer; re-run the indexer so `/desk` shows it.
-- [ ] Chain data is indexed: `NODE_OPTIONS='--conditions=react-server' pnpm indexer:once`; `/api/health` and `/api/verify` are green.
+- [ ] Chain data is indexed: `pnpm indexer:once`; `/api/health` and `/api/verify` are green.
 - [ ] Oracle admin (issuer) wallet is connected and can publish NAV.
 - [ ] Browser zoom 100%, notifications off, bookmarks hidden, one tab per scene.
 - [ ] Explorer tabs pre-opened for the open tx and the default tx.

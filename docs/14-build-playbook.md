@@ -677,7 +677,7 @@ Steps:
 
 **Done when:** `/api/verify` reports 100% success on the real deployment and fails correctly on a tampered fixture.
 
-**Status:** ✅ 2026-12-26 · 9285283 — `lib/verify.ts` + `/api/verify` + `pnpm verify` re-read every tx and wasm hash: 63/63 transactions SUCCESS, 2/2 contracts match (26/26 at 0cfd22b). Vitest covers failed/error/invalid hashes as red.
+**Status:** ✅ 2026-12-26 · 9285283 — `lib/verify.ts` + `/api/verify` + `pnpm verify` re-read every tx and wasm hash: 63/63 transactions SUCCESS, 2/2 contracts match (26/26 at 0cfd22b). Vitest covers failed/error/invalid hashes as red. Review fix 2026-12-27 · 29517a7 — fast RPC probe, per-attempt timeouts, concurrency 6, 45 s deadline, 45 s green-result cache, `maxDuration = 60`; live `/api/verify` returned 200 (63/63) in 4.3 s and cached in 0.06 s; dead RPC returned 500 in 0.4 s.
 
 
 ---
@@ -692,7 +692,7 @@ ledgers; cached for 5 s.
 
 **Done when:** stopping the indexer raises the lag and turns the status amber; killing the DB returns 503.
 
-**Status:** [~] 2026-12-26 · 0cfd22b — `/api/health` reports DB latency, RPC head, indexer lag, last error and version, cached 5 s, 503 when DB is down or lag > 100. The testnet RPC is intermittent from this machine; retries are in place, so verify the live status after deploy.
+**Status:** [~] 2026-12-26 · 0cfd22b — `/api/health` reports DB latency, RPC head, indexer lag, last error and version, cached 5 s, 503 when DB is down or lag > 100. The testnet RPC is intermittent from this machine; retries are in place, so verify the live status after deploy. Review fix 2026-12-27 · 29517a7 — DB and RPC probes capped (3 s / 2×2.5 s); dead RPC returned 503 in 0.5 s.
 
 
 ---
@@ -782,7 +782,7 @@ per doc 07; `refetchInterval` 5 s book, 3 s quote, 30 s verify; invalidation aft
 
 **Done when:** a successful action refreshes the book, the trade and the stats without a full reload.
 
-**Status:** [~] 2026-12-26 · 0cfd22b — React Query provider and `useBook`, `useTrades`, `useTrade`, `useNav`, `useStats`, `useVerify`, `useHealth`, query keys and post-action invalidation exist. Pages still render fixture data from `lib/data.ts`; they are not switched to the hooks yet.
+**Status:** ✅ 2026-12-26 · 9285283 — React Query provider, query hooks and post-action invalidation exist; pages read live data via async server getters and the hooks power the client dialogs. Review fix 2026-12-27 · 29517a7 — after a confirmed wallet action in chain mode, invalidation first calls `POST /api/indexer/sync` (rate-limited, advisory-locked, 2 RPC pages) so new rows appear without waiting for the daily Hobby cron.
 
 
 ---
@@ -973,7 +973,7 @@ Steps:
 **Done when:** the live app loads, `/api/health` is green, `/api/verify` is 100% green, and the cron has run at least
 once.
 
-**Status:** [~] 2026-12-26 · 9285283 — root `vercel.json`, `pnpm publish:evidence`, CSP/security headers and file tracing are in place. Live pages read Postgres + chain when `NEXT_PUBLIC_DATA_SOURCE=chain` and the four IDs plus `DATABASE_URL` are set; docs/10 §7 lists every Vercel env key. A real Vercel + Neon deployment needs accounts and secrets, so it is not live yet.
+**Status:** [~] 2026-12-27 · 29517a7 — config moved to `dashboard/vercel.json` (Vercel Root Directory = `dashboard`, Node 22, Hobby-compatible daily cron `0 0 * * *`; `* * * * *` on Pro), metadata/sitemap use `NEXT_PUBLIC_SITE_URL`, `POST /api/indexer/sync` added. Docs/10 §7 lists every Vercel env key. A real Vercel + Neon deployment needs accounts and secrets, so it is not live yet.
 
 
 ---
@@ -1025,7 +1025,7 @@ job; capture the CI run URL for the BUIDL; fix any warning rather than disabling
 
 **Done when:** the badge is green at the submitted commit and the guardrail tests were proven to fail on a fake secret.
 
-**Status:** [~] 2026-12-26 · 0cfd22b — CI has web, contracts and guardrail jobs; a green GitHub run at the submitted commit is not verified.
+**Status:** [~] 2026-12-27 · 29517a7 — CI has web, contracts and guardrail jobs; pnpm version now comes from `packageManager`, guardrail greps skip docs/workflow/research, clean-clone typecheck/test pass locally (88 tests). A green GitHub run at this commit is not verified yet.
 
 
 ---

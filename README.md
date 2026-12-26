@@ -111,7 +111,7 @@ docker run -d --name apstar-pg -p 55432:5432 -e POSTGRES_USER=apstar -e POSTGRES
 export DATABASE_URL='postgres://apstar:apstar@localhost:55432/apstar'
 pnpm db:migrate
 pnpm seed-parties
-NODE_OPTIONS='--conditions=react-server' pnpm indexer:once   # indexes live testnet events
+pnpm indexer:once                                             # indexes live testnet events
 
 # chain-mode build (Vercel uses the same env names); use values from deployments/testnet.json
 export NEXT_PUBLIC_DATA_SOURCE=chain NEXT_PUBLIC_NETWORK=testnet
@@ -121,6 +121,7 @@ export NEXT_PUBLIC_TBILL_SAC=<assets.TBILL.sac>
 export NEXT_PUBLIC_TUSDC_SAC=<assets.TUSDC.sac>
 pnpm build                                                    # prebuild copies evidence + manifest into dashboard/
 pnpm --filter @apstar/web start                               # pages and /api/* read Postgres + RPC
+# Vercel: set Root Directory to dashboard; see docs/10 §7 for env keys and the daily Hobby cron.
 pnpm verify                                                   # re-checks every evidence hash and wasm hash
 curl -s localhost:3000/api/health | jq
 curl -s localhost:3000/api/trades/1 | jq '.data.quote.ratioBps'

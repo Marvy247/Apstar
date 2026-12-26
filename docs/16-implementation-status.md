@@ -66,8 +66,8 @@ passes 63/63 transactions and 2/2 wasm hashes.
 - **Fixture mode:** `dashboard/lib/fixtures.ts` + `lib/data.ts` provide the spec worked example when no database or
   chain flag is set. The UI shows a “Demo data” banner.
 - **Live mode:** pages and `/api/*` read Postgres and live contract reads when `DATABASE_URL` is set or
-  `NEXT_PUBLIC_DATA_SOURCE=chain`. `pnpm db:migrate`, `pnpm seed-parties` and `pnpm indexer:once` (with
-  `NODE_OPTIONS='--conditions=react-server'`) populate the database. A chain-mode build needs
+  `NEXT_PUBLIC_DATA_SOURCE=chain`. `pnpm db:migrate`, `pnpm seed-parties` and `pnpm indexer:once` (the root script
+  sets the react-server conditions) populate the database. A chain-mode build needs
   `NEXT_PUBLIC_NETWORK=testnet` and the four `NEXT_PUBLIC_*_ID/SAC` values; `dashboard/lib/live-data.ts` shapes the
   rows into the UI types.
 - **Verify:** always live — reads `evidence/evidence.json`, calls RPC `getTransaction` for every hash and compares
@@ -85,7 +85,8 @@ All amounts are strings in token base units at the API boundary and `bigint` ins
 1. Wallet signing (post offer, open, margin call, top up, close, issuer actions) has unit tests but no real
    browser-wallet QA yet; use the demo session or the scripted `run-demo.sh` for chain actions until then.
 2. Vercel/Neon deployment, GitHub CI run, final recorded video and BUIDL submission are pending user accounts/secrets.
-   The Vercel environment checklist and root `vercel.json` are ready in docs/10 §7.
+   The Vercel environment checklist and `dashboard/vercel.json` (Root Directory = `dashboard`, daily Hobby cron +
+   `POST /api/indexer/sync`) are ready in docs/10 §7.
 3. The testnet RPC from the local build machine intermittently returns `fetch failed` / `Account not found` before a
    connection warms up. Chain reads retry up to 12 times and the demo script up to 20 times; the pages and APIs retry
    too, but local scripts can be slow. Vercel's network should be more reliable.
@@ -107,5 +108,5 @@ pnpm bindings:smoke      # generated bindings against live contracts
 ./scripts/run-demo.sh    # full live lifecycle; appends evidence then verifies
 ./scripts/run-demo.sh --offer-only     # seed one open offer
 ./scripts/run-demo.sh --with-defaults  # include default and hold scenes
-NODE_OPTIONS='--conditions=react-server' pnpm indexer:once
+pnpm indexer:once
 ```
