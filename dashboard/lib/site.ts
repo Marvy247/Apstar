@@ -8,7 +8,7 @@ export const SITE = {
   protocol: 'Protocol 30',
   repoUrl: 'https://github.com/Marvy247/Apstar',
   deadline: '2026-12-29T20:00:00Z',
-  dataSource: (process.env.NEXT_PUBLIC_DATA_SOURCE ?? 'fixture') as 'fixture' | 'chain',
+  dataSource: (process.env.NEXT_PUBLIC_DATA_SOURCE ?? (process.env.DATABASE_URL ? 'chain' : 'fixture')) as 'fixture' | 'chain',
 } as const
 
 export const DEMO_ROLES = {

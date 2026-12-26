@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   const asset = url.searchParams.get('asset') || 'TBILL'
 
   if (!hasDatabase()) {
-    return Response.json(getNav(), { headers: cacheHeaders('nav') })
+    return Response.json(await getNav(), { headers: cacheHeaders('nav') })
   }
 
   try {

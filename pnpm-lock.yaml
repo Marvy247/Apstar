@@ -8,6 +8,15 @@ importers:
 
   .:
     dependencies:
+      '@apstar/bindings-desk':
+        specifier: workspace:*
+        version: link:packages/bindings/desk
+      '@apstar/bindings-oracle':
+        specifier: workspace:*
+        version: link:packages/bindings/oracle
+      '@apstar/bindings-tbill':
+        specifier: workspace:*
+        version: link:packages/bindings/tbill
       '@stellar/stellar-sdk':
         specifier: 17.5.0
         version: 17.5.0

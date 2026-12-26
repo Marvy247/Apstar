@@ -51,7 +51,7 @@ export function DemoBadge({ className }: { className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent/[0.08] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-accent', className)}>
       <span className="size-1.5 rounded-full bg-accent animate-pulse-soft" />
-      Demo data
+      Testnet demo
     </span>
   )
 }

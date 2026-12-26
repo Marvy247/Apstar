@@ -10,8 +10,8 @@
     "lint": "pnpm --filter @apstar/web lint",
     "test": "pnpm --filter @apstar/shared test && pnpm --filter @apstar/config test && pnpm --filter @apstar/web test",
     "e2e": "pnpm --filter @apstar/web e2e",
-    "verify": "tsx scripts/verify-evidence.ts",
-    "bindings:smoke": "pnpm --filter @apstar/web exec tsx scripts/bindings-smoke.ts",
+    "verify": "NODE_OPTIONS=--dns-result-order=ipv4first tsx scripts/verify-evidence.ts",
+    "bindings:smoke": "NODE_OPTIONS=--dns-result-order=ipv4first pnpm --filter @apstar/web exec tsx scripts/bindings-smoke.ts",
     "db:generate": "pnpm --filter @apstar/web db:generate",
     "db:migrate": "pnpm --filter @apstar/web db:migrate",
     "indexer:once": "pnpm --filter @apstar/web indexer:once",
@@ -22,10 +22,14 @@
     "check-assets": "tsx scripts/check-assets.ts",
     "check-deployment": "tsx scripts/check-deployment.ts",
     "verify:setup": "pnpm check-assets && pnpm check-deployment",
-    "deploy-testnet": "bash scripts/deploy-testnet.sh"
+    "deploy-testnet": "bash scripts/deploy-testnet.sh",
+    "demo": "NODE_OPTIONS=--dns-result-order=ipv4first tsx scripts/run-demo.ts"
   },
   "dependencies": {
-    "@stellar/stellar-sdk": "17.5.0"
+    "@stellar/stellar-sdk": "17.5.0",
+    "@apstar/bindings-desk": "workspace:*",
+    "@apstar/bindings-oracle": "workspace:*",
+    "@apstar/bindings-tbill": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",

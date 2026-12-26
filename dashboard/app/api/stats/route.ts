@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   const limited = readRateLimit(request, 'stats')
   if (limited) return limited
   if (!hasDatabase()) {
-    return Response.json({ data: getStats(), meta: fixtureMeta() }, { headers: cacheHeaders('nav') })
+    return Response.json({ data: await getStats(), meta: fixtureMeta() }, { headers: cacheHeaders('nav') })
   }
   try {
     const [stats, nav, state] = await Promise.all([getStatsFromDb(), getLatestNav('TBILL'), getIndexerState()])

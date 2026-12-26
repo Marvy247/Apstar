@@ -6,6 +6,7 @@ import { loadDeployment, getNetwork } from '@apstar/config'
 import { withRpcRetry } from './rpc'
 import { Client as DeskClient } from '@apstar/bindings-desk'
 import { Client as OracleClient } from '@apstar/bindings-oracle'
+import { Client as TokenClient } from '@apstar/bindings-tbill'
 import type {
   Offer as BoundOffer,
   Quote as BoundQuote,
@@ -26,14 +27,24 @@ function options() {
   }
 }
 
+const clientCache = new Map<string, unknown>()
+function cachedClient<T>(key: string, make: () => T): T {
+  if (!clientCache.has(key)) clientCache.set(key, make())
+  return clientCache.get(key) as T
+}
+
 function deskClient() {
   const { manifest, base } = options()
-  return new DeskClient({ ...base, contractId: manifest.contracts.desk.id })
+  return cachedClient(`desk:${base.rpcUrl}:${base.publicKey}:${manifest.contracts.desk.id}`, () =>
+    new DeskClient({ ...base, contractId: manifest.contracts.desk.id }),
+  )
 }
 
 function oracleClient() {
   const { manifest, base } = options()
-  return new OracleClient({ ...base, contractId: manifest.contracts.oracle.id })
+  return cachedClient(`oracle:${base.rpcUrl}:${base.publicKey}:${manifest.contracts.oracle.id}`, () =>
+    new OracleClient({ ...base, contractId: manifest.contracts.oracle.id }),
+  )
 }
 
 export async function readOffer(offerId: bigint): Promise<BoundOffer | null> {
@@ -74,3 +85,23 @@ export async function readDeskStats() {
 }
 
 export type { BoundOffer, BoundQuote, BoundTrade }
+
+/** SEP-41/SAC balance read for either demo token (same interface). */
+export async function readTokenBalance(tokenId: string, address: string): Promise<bigint> {
+  const { base } = options()
+  const client = cachedClient(`token:${base.rpcUrl}:${base.publicKey}:${tokenId}`, () =>
+    new TokenClient({ ...base, contractId: tokenId }),
+  )
+  const tx = await withRpcRetry(() => client.balance({ id: address }))
+  return BigInt(tx.result ?? 0n)
+}
+
+/** SAC authorized() read; false when the issuer has revoked or never allowed the holder. */
+export async function readTokenAuthorized(tokenId: string, address: string): Promise<boolean> {
+  const { base } = options()
+  const client = cachedClient(`token:${base.rpcUrl}:${base.publicKey}:${tokenId}`, () =>
+    new TokenClient({ ...base, contractId: tokenId }),
+  )
+  const tx = await withRpcRetry(() => client.authorized({ id: address }))
+  return Boolean(tx.result)
+}

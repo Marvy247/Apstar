@@ -55,11 +55,11 @@ export interface VerifyResult {
 export function evidencePath(): string | null {
   const candidates = [
     ...(process.env.EVIDENCE_PATH ? [resolve(process.env.EVIDENCE_PATH)] : []),
-    resolve(process.cwd(), 'data/evidence.json'),
-    resolve(process.cwd(), 'dashboard/data/evidence.json'),
     resolve(process.cwd(), 'evidence/evidence.json'),
     resolve(process.cwd(), '../../evidence/evidence.json'),
     resolve(process.cwd(), '../evidence/evidence.json'),
+    resolve(process.cwd(), 'data/evidence.json'),
+    resolve(process.cwd(), 'dashboard/data/evidence.json'),
   ]
   return candidates.find((candidate) => existsSync(candidate)) ?? null
 }

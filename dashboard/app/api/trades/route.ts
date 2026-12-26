@@ -35,7 +35,7 @@ export async function GET(request: Request) {
   if (party && !/^[GC][A-Z2-7]{55}$/.test(party)) return jsonError('BAD_REQUEST', 'party must be a Stellar G... or C... address', 400)
 
   if (!hasDatabase()) {
-    let trades = getTrades()
+    let trades = await getTrades()
     if (status) trades = trades.filter((t) => status!.includes(t.status))
     return Response.json({ data: trades, meta: fixtureMeta() }, { headers: cacheHeaders('trades') })
   }

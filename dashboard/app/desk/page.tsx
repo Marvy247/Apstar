@@ -6,10 +6,11 @@ import { getBook, getNav, getStats } from '@/lib/data'
 export const metadata: Metadata = { title: 'Offer book' }
 export const dynamic = 'force-dynamic'
 
-export default function DeskPage() {
+export default async function DeskPage() {
+  const [book, stats, nav] = await Promise.all([getBook(), getStats(), getNav()])
   return (
     <AppShell>
-      <DeskClient offers={getBook().data} stats={getStats()} nav={getNav().data} now={Math.floor(Date.now() / 1000)} />
+      <DeskClient offers={book.data} stats={stats} nav={nav.data} now={Math.floor(Date.now() / 1000)} />
     </AppShell>
   )
 }

@@ -1,6 +1,6 @@
 {
   "network": "testnet",
-  "generatedAt": "2026-12-26T00:00:00Z",
+  "generatedAt": "2026-12-26T20:53:06.624Z",
   "contracts": [
     {
       "alias": "apstar_oracle",
@@ -134,13 +134,17 @@
       "key": "register_cash_tusdc",
       "txHash": "f1548bc1cd0c0ae273ac4764bc20ef0fcfdb5dec502a659343ce45a92f0bf017",
       "description": "Register TUSDC as the desk cash token",
-      "expect": ["cash_set"]
+      "expect": [
+        "cash_set"
+      ]
     },
     {
       "key": "register_collateral_tbill",
       "txHash": "f81b4f1daed4566c33eaf887e2f004897be1bb9fdf07dea04aaa8b681e584cc2",
       "description": "Register TBILL collateral with the demo oracle",
-      "expect": ["collateral_set"]
+      "expect": [
+        "collateral_set"
+      ]
     },
     {
       "key": "oracle_register_asset",
@@ -158,19 +162,290 @@
       "key": "publish_nav",
       "txHash": "d78e2b7b5769276e5a14cab7766c9c89d3e4f1640c072dfc872a890163fea205",
       "description": "Publish initial NAV 1.0000 (100000000000000 at 14 decimals) for TBILL",
-      "expect": ["price_set"]
+      "expect": [
+        "price_set"
+      ]
     },
     {
       "key": "post_offer",
       "txHash": "d6a18f0058ddc70574451e81bc2961772073f75026f7251853086302a45d84ed",
       "description": "Lender posts offer #1: 100,000 TUSDC for TBILL, 5.25% fixed, 200 bps haircut, 7-day term",
-      "expect": ["offer_posted", "transfer"]
+      "expect": [
+        "offer_posted",
+        "transfer"
+      ]
     },
     {
       "key": "open_atomic_dvp",
       "txHash": "1f3f122b00ee5c5eb0c2f22bb050c50430000fb14c7d5eb677910100e523ac11",
       "description": "Atomic open trade #1: 102,000 TBILL in, 100,000 TUSDC out",
-      "expect": ["trade_opened", "transfer"]
+      "expect": [
+        "trade_opened",
+        "transfer"
+      ]
+    },
+    {
+      "key": "demo_1798316867_offer_posted",
+      "txHash": "77d51f2dd1cce337b33a678c6fb426590f2e75a9cf7d06c786ee35dac3254d82",
+      "description": "Post offer #2: 100,000 TUSDC at 5.25%",
+      "expect": [
+        "offer_posted"
+      ]
+    },
+    {
+      "key": "demo_1798317139_nav_par",
+      "txHash": "aadb1433ab479686993203d5edf4dd96118f4507ecebc2be4371f251dd792740",
+      "description": "Publish NAV 1.0000"
+    },
+    {
+      "key": "demo_1798317139_offer_posted",
+      "txHash": "c777739e76703b0be77596d58703ab74c608cd09fce2aeeefd4b93ffa06e249f",
+      "description": "Post offer #3: 100,000 TUSDC at 5.25%",
+      "expect": [
+        "offer_posted"
+      ]
+    },
+    {
+      "key": "demo_1798317139_open_atomic_dvp",
+      "txHash": "49487425ff14da09d3baf16e8f2749a7abe5608bf341c661c85210fc8f433aed",
+      "description": "Atomic open trade #2: 100,000 TUSDC, 102,000 TBILL collateral",
+      "expect": [
+        "trade_opened"
+      ]
+    },
+    {
+      "key": "demo_1798317139_nav_shock",
+      "txHash": "703197610556fe4dbbc2c5bdd11656b9d01a608a50a20e753f4efb3081ac345a",
+      "description": "Publish NAV 0.9700"
+    },
+    {
+      "key": "demo_1798317139_margin_call",
+      "txHash": "c3b934df6d48f15fe6376822c3d156c272a4cf212b105f9426fdac6fdbaa27f4",
+      "description": "Margin call on trade #2 at ratio 9892 bps",
+      "expect": [
+        "margin_called"
+      ]
+    },
+    {
+      "key": "demo_1798317139_collateral_topup",
+      "txHash": "07788a0c34fe5e87119a88b5e569c7975a58c4a3447e0ed7e7b85583e10a6dba",
+      "description": "Top up 2,138.8960482 TBILL on trade #2",
+      "expect": [
+        "collateral_topped"
+      ]
+    },
+    {
+      "key": "demo_1798317139_trade_close",
+      "txHash": "dc22b9368af76c66731e22fa46bd941ce9aacb94d7a0f48dc6eb561a6bae16c2",
+      "description": "Repurchase trade #2; collateral returned",
+      "expect": [
+        "trade_closed"
+      ]
+    },
+    {
+      "key": "demo_1798317431_nav_par",
+      "txHash": "e8130419ed3437836df151299765d514294d65845de3a7788b21cf6a1cd2b9ff",
+      "description": "Publish NAV 1.0000"
+    },
+    {
+      "key": "demo_1798317431_offer_posted",
+      "txHash": "32c2f79bada10f0c3a0769f207fd6b31bb25fa4aaf9aa7e6a48efa7c8c5e222d",
+      "description": "Post offer #4: 100,000 TUSDC at 5.25%",
+      "expect": [
+        "offer_posted"
+      ]
+    },
+    {
+      "key": "demo_1798317431_open_atomic_dvp",
+      "txHash": "69de7bb93518df9aa70c9ff35f9b3848ebce34e710493a94013ef900c1760098",
+      "description": "Atomic open trade #3: 100,000 TUSDC, 102,000 TBILL collateral",
+      "expect": [
+        "trade_opened"
+      ]
+    },
+    {
+      "key": "demo_1798317431_nav_shock",
+      "txHash": "48ff9b03e59e56d5179c0dd87fe01fe23cbb48bb8001e5b6b95ff4f5d0b1d316",
+      "description": "Publish NAV 0.9700"
+    },
+    {
+      "key": "demo_1798317431_margin_call",
+      "txHash": "bfd3ef1851bd58647ceb7feb9cd7c1395d6cb80d5beb133b6b0711d8ee3bc3aa",
+      "description": "Margin call on trade #3 at ratio 9892 bps",
+      "expect": [
+        "margin_called"
+      ]
+    },
+    {
+      "key": "demo_1798317431_collateral_topup",
+      "txHash": "e029dee420ce2978780a116d8e1e3ac74eac5c6d58b11a0c403df5a9a25daaa6",
+      "description": "Top up 2,138.8960482 TBILL on trade #3",
+      "expect": [
+        "collateral_topped"
+      ]
+    },
+    {
+      "key": "demo_1798317431_trade_close",
+      "txHash": "2e9b9108087f79727896ff79f9f508c794364d33022f7f04a9b94ae7e949c20b",
+      "description": "Repurchase trade #3; collateral returned",
+      "expect": [
+        "trade_closed"
+      ]
+    },
+    {
+      "key": "demo_1798317556_nav_par",
+      "txHash": "c38b260af90aa1aedead978dc1e0c1b31ebae957b0ebb3b2d91d8565538c24e9",
+      "description": "Publish NAV 1.0000"
+    },
+    {
+      "key": "demo_1798317556_offer_posted",
+      "txHash": "401f756b9d524cf3a3466ea861f22d18d5f22a8f61228ecdabe906e83400f720",
+      "description": "Post offer #5: 100,000 TUSDC at 5.25%",
+      "expect": [
+        "offer_posted"
+      ]
+    },
+    {
+      "key": "demo_1798317556_open_atomic_dvp",
+      "txHash": "7b4a93fbf982232ce4746955cca5285295fe9684c5e521e21d8b67417e9ecd3d",
+      "description": "Atomic open trade #4: 100,000 TUSDC, 102,000 TBILL collateral",
+      "expect": [
+        "trade_opened"
+      ]
+    },
+    {
+      "key": "demo_1798317556_nav_shock",
+      "txHash": "2ab28b108ee37684554ffa5a9b1060dcc1820c2adaf5c5594b1a3f1d96c14021",
+      "description": "Publish NAV 0.9700"
+    },
+    {
+      "key": "demo_1798317556_margin_call",
+      "txHash": "68ce10fa1b00148d6449a5f4fd4df02fe8457a583e79b1bde808c72933e99c98",
+      "description": "Margin call on trade #4 at ratio 9892 bps",
+      "expect": [
+        "margin_called"
+      ]
+    },
+    {
+      "key": "demo_1798317556_collateral_topup",
+      "txHash": "b9a849885f0b3e36e39fd50103bd4870bfc06f5be663daf2f8b0c528019dc3f9",
+      "description": "Top up 2,138.8960482 TBILL on trade #4",
+      "expect": [
+        "collateral_topped"
+      ]
+    },
+    {
+      "key": "demo_1798317556_trade_close",
+      "txHash": "b088f6e1b9ed7bcc77a9be65ce33bd07ce1cd008785dbd6937baa727637daff2",
+      "description": "Repurchase trade #4; collateral returned",
+      "expect": [
+        "trade_closed"
+      ]
+    },
+    {
+      "key": "demo_1798317556_default_offer_posted",
+      "txHash": "ab6a0683de06bc9ebb640ec0ae228acd804fe47649772bd025aceb65b63ccc5c",
+      "description": "Post offer #6: 10,000 TUSDC at 5.00%",
+      "expect": [
+        "offer_posted"
+      ]
+    },
+    {
+      "key": "demo_1798317556_default_open",
+      "txHash": "ddc2a502f7c9ca88dca1f83dcf452513b93fa4bbd132296d0e4be58760556cfe",
+      "description": "Atomic open trade #5: 10,000 TUSDC, 10,515.4639176 TBILL collateral",
+      "expect": [
+        "trade_opened"
+      ]
+    },
+    {
+      "key": "demo_1798317556_claim_default",
+      "txHash": "f467e5331787816869319d7edb9d6bac96c13d9c40df280d0b43880ec44b8ec9",
+      "description": "Claim default on trade #5; collateral delivered to lender",
+      "expect": [
+        "trade_defaulted"
+      ]
+    },
+    {
+      "key": "demo_1798317868_deauthorize_borrower",
+      "txHash": "2e65657d7ec8cec2a4cda36bed0df371f3e9efb0c6ea192755305be6c09300ed",
+      "description": "Issuer revokes borrower TBILL authorization"
+    },
+    {
+      "key": "demo_1798317868_hold_offer_posted",
+      "txHash": "7892d3d6a4e3c3101a0d00cdc87b3d3499b833d5067c12a39c36275362dd3fa0",
+      "description": "Post offer #7: 10,000 TUSDC at 5.10%",
+      "expect": [
+        "offer_posted"
+      ]
+    },
+    {
+      "key": "demo_1798317868_reauthorize_borrower_cleanup",
+      "txHash": "7d511e9990282ce56ef1903970332c2f98c1098812c6abe97c5b58fcb52f1a4a",
+      "description": "Restore borrower TBILL authorization after hold scene"
+    },
+    {
+      "key": "demo_1798317930_reauthorize_borrower_cleanup",
+      "txHash": "936c4e5b5b28718d281118d7838b9e34baf99f14bebafb8874de7b2292867b89",
+      "description": "Restore borrower TBILL authorization after hold scene"
+    },
+    {
+      "key": "demo_1798318014_hold_offer_posted",
+      "txHash": "e677c8a78b37fcb3e572c7ca2f7ffb08f4474906a56be079a56f7184b740833c",
+      "description": "Post offer #8: 10,000 TUSDC at 5.10%",
+      "expect": [
+        "offer_posted"
+      ]
+    },
+    {
+      "key": "demo_1798318014_hold_open",
+      "txHash": "42b958e9dd74102773c8909ddf77b5f9d1bc1a28e4dc8e33aa456ce468be196e",
+      "description": "Atomic open trade #6: 10,000 TUSDC, 10,515.4639176 TBILL collateral",
+      "expect": [
+        "trade_opened"
+      ]
+    },
+    {
+      "key": "demo_1798318327_hold_offer_posted",
+      "txHash": "b5cf49f115cdf2c2d1d2af8a6c8e91920d91ccdaa5e496498922aa79c86aee87",
+      "description": "Post offer #9: 10,000 TUSDC at 5.10%",
+      "expect": [
+        "offer_posted"
+      ]
+    },
+    {
+      "key": "demo_1798318327_hold_open",
+      "txHash": "6a5f14ccb0abeebd6e828eb4b3a2cf356e1a0fe52b192cd19815c3428872421f",
+      "description": "Atomic open trade #7: 10,000 TUSDC, 10,515.4639176 TBILL collateral",
+      "expect": [
+        "trade_opened"
+      ]
+    },
+    {
+      "key": "demo_1798318327_deauthorize_borrower",
+      "txHash": "3ca2a1cb85445c761f4cae1ea620398017a2f3adefae36dcdc5440b458624224",
+      "description": "Issuer revokes borrower TBILL authorization"
+    },
+    {
+      "key": "demo_1798318327_trade_close_with_hold",
+      "txHash": "626ef6f6012463073da71bb6062604d5dc11a043310ed5c0e8357a470fa72237",
+      "description": "Close trade #7; delivery held for borrower",
+      "expect": [
+        "hold_created"
+      ]
+    },
+    {
+      "key": "demo_1798318327_reauthorize_borrower",
+      "txHash": "b2e629455f22683a78bd370d91d6255d64929176de771b93a5de61eb3138aa0e",
+      "description": "Issuer restores borrower TBILL authorization"
+    },
+    {
+      "key": "demo_1798318327_release_hold",
+      "txHash": "7f55facc25a8291bdcec2e2e6a4262e0bcac72ee14daba92417fac2b706ad7c7",
+      "description": "Release compliance hold on trade #7",
+      "expect": [
+        "hold_released"
+      ]
     }
   ]
 }

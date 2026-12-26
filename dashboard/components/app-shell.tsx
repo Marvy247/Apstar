@@ -122,7 +122,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="relative z-40 border-b border-accent/20 bg-accent/[0.06]">
           <div className="mx-auto flex max-w-[1500px] items-center justify-center gap-2 px-4 py-1.5 text-center text-[10px] text-accent/90">
             <ShieldCheck className="size-3" />
-            Demo data — contracts are not deployed yet. Nothing on this page is a chain claim.
+            Fixture data — connect a database (DATABASE_URL) to read live chain state. Nothing on this page is a chain claim.
           </div>
         </div>
       ) : null}

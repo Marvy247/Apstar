@@ -32,10 +32,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function TradePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const result = getTrade(Number(id))
+  const [result, navResult] = await Promise.all([getTrade(Number(id)), getNav()])
   if (!result) notFound()
   const { trade, quote, events } = result.data
-  const nav = getNav().data
+  const nav = navResult.data
+  void nav
   const pair = `${trade.collateralCode}/${trade.cashCode}`
 
   return (

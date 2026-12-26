@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useWallet } from '@/components/wallet/wallet-provider'
 import { useDeskAction } from '@/hooks/use-apstar'
+import { SITE } from '@/lib/site'
 import { WalletDialog } from '@/components/wallet/wallet-dialog'
 import { accruedInterest, collateralRequired, collateralValue } from '@/lib/math'
 import { formatBps, formatDuration, formatNav, formatTimestamp, formatUnits, relativeTime } from '@/lib/format'
@@ -75,7 +76,11 @@ export function DeskClient({ offers, stats, nav, now }: { offers: Offer[]; stats
       >
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <DemoBadge />
-          <span className="text-[10px] text-faint">Fixture data from the protocol spec — not a chain claim.</span>
+          <span className="text-[10px] text-faint">
+            {SITE.dataSource === 'chain'
+              ? 'Live chain state from the indexer — refresh after a transaction.'
+              : 'Fixture data from the protocol spec — not a chain claim.'}
+          </span>
         </div>
       </PageHeader>
 

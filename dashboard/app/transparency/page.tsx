@@ -5,6 +5,7 @@ import { Chip } from '@/components/common/badges'
 import { PageHeader } from '@/components/common/page-header'
 import { Stat } from '@/components/common/stat'
 import { NavChart } from '@/components/trade/nav-chart'
+import { loadDeployment } from '@apstar/config'
 import { getNav } from '@/lib/data'
 import { formatNav, formatTimestamp, relativeTime } from '@/lib/format'
 
@@ -32,8 +33,13 @@ const feeds = [
   },
 ]
 
-export default function TransparencyPage() {
-  const nav = getNav().data
+export default async function TransparencyPage() {
+  const nav = (await getNav()).data
+  const manifest = loadDeployment()
+  const first = nav.history[0]?.price
+  const changeBps = first && first !== '0' ? Number(((BigInt(nav.price) - BigInt(first)) * 10_000n) / BigInt(first)) : 0
+  const changeLabel = nav.history.length > 1 ? `${changeBps >= 0 ? '+' : ''}${(changeBps / 100).toFixed(2)}%` : '—'
+  const short = (id: string) => `${id.slice(0, 6)}…${id.slice(-4)}`
   return (
     <AppShell>
       <div className="space-y-7">
@@ -46,7 +52,7 @@ export default function TransparencyPage() {
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Current NAV" value={formatNav(nav.price)} sub={`${nav.ageSecs}s old`} icon={<Radio className="size-3.5" />} tone="primary" />
-          <Stat label="24h change" value="−3.00%" sub="from 1.0000" icon={<ArrowDownToLine className="size-3.5" />} />
+          <Stat label="History change" value={changeLabel} sub={nav.history.length > 1 ? `from ${formatNav(first ?? '0')}` : 'one point so far'} icon={<ArrowDownToLine className="size-3.5" />} />
           <Stat label="Resolution" value="30 min" sub="no interpolation" icon={<Clock className="size-3.5" />} />
           <Stat label="Staleness guard" value="36 h" sub="fail closed" icon={<ShieldCheck className="size-3.5" />} tone="warning" />
         </div>
@@ -54,12 +60,12 @@ export default function TransparencyPage() {
         <div className="surface-card overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
             <div>
-              <h2 className="text-[12px] font-semibold text-ink">TBILL / USD · 24 hours</h2>
+              <h2 className="text-[12px] font-semibold text-ink">TBILL / USD · NAV history</h2>
               <p className="mt-0.5 text-[10px] text-faint">{nav.source}</p>
             </div>
             <div className="flex items-center gap-2">
               <span className="num text-lg font-semibold text-ink">{formatNav(nav.price)}</span>
-              <Chip tone="danger">−3.00%</Chip>
+              <Chip tone={changeBps >= 0 ? 'success' : 'danger'}>{changeLabel}</Chip>
             </div>
           </div>
           <div className="px-2 pb-3 pt-5">
@@ -128,14 +134,14 @@ export default function TransparencyPage() {
           </div>
           <dl className="mt-4 grid gap-x-8 gap-y-3 text-[11px] sm:grid-cols-2 lg:grid-cols-4">
             {[
-              ['Network', 'Stellar testnet'],
+              ['Network', `Stellar ${manifest.network}`],
               ['Protocol', 'Protocol 30'],
-              ['Oracle', 'Not deployed'],
-              ['Desk', 'Not deployed'],
-              ['Price decimals', '14'],
-              ['Resolution', '1,800 s'],
+              ['Oracle', short(manifest.contracts.oracle.id)],
+              ['Desk', short(manifest.contracts.desk.id)],
+              ['Price decimals', String(manifest.feeds.demo.decimals)],
+              ['Resolution', `${manifest.feeds.demo.resolution.toLocaleString()} s`],
               ['Max history', '288 points'],
-              ['Max NAV age', '129,600 s'],
+              ['Max NAV age', `${manifest.params.maxNavAgeSecs.toLocaleString()} s`],
             ].map(([k, v]) => (
               <div key={k} className="flex items-baseline justify-between gap-3 border-b border-line/60 pb-2">
                 <dt className="text-faint">{k}</dt>

@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   if (sort && !SORTS.has(sort)) return jsonError('BAD_REQUEST', 'sort must be rate_asc|rate_desc|size_desc|expiry_asc', 400)
 
   if (!hasDatabase()) {
-    return Response.json(getBook(), { headers: cacheHeaders('book') })
+    return Response.json(await getBook(), { headers: cacheHeaders('book') })
   }
 
   try {

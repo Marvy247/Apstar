@@ -60,9 +60,10 @@ const comparison = [
   { label: 'Title', pool: 'Pledged inside a pool', apstar: 'Transfers to the desk, returns on repurchase' },
 ]
 
-export default function LandingPage() {
-  const { data: offers } = getBook()
-  const stats = getStats()
+export const dynamic = 'force-dynamic'
+
+export default async function LandingPage() {
+  const [{ data: offers }, stats] = await Promise.all([getBook(), getStats()])
   const top = offers.slice(0, 3)
 
   return (
@@ -103,7 +104,7 @@ export default function LandingPage() {
                   <Zap className="size-3" /> Stellar Hacks: Full Orbit
                 </Chip>
                 <Chip tone="warning">
-                  <span className="size-1.5 rounded-full bg-accent" /> Testnet build · pre-deployment
+                  <span className="size-1.5 rounded-full bg-accent" /> Testnet build · live on testnet
                 </Chip>
                 <DemoBadge />
               </div>

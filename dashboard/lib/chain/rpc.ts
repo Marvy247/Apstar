@@ -22,14 +22,14 @@ export async function rpcHead(): Promise<{ ledger: number; latencyMs: number }> 
 }
 
 /** Soroban testnet RPC drops requests now and then; retry read-only calls a few times. */
-export async function withRpcRetry<T>(fn: () => Promise<T>, attempts = 5): Promise<T> {
+export async function withRpcRetry<T>(fn: () => Promise<T>, attempts = 12): Promise<T> {
   let lastError: unknown
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {
       return await fn()
     } catch (err) {
       lastError = err
-      if (attempt < attempts - 1) await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)))
+      if (attempt < attempts - 1) await new Promise((resolve) => setTimeout(resolve, 300 + 150 * attempt + Math.floor(Math.random() * 250)))
     }
   }
   throw lastError

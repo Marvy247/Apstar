@@ -26,6 +26,8 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(err?.message ?? err)
+  console.error(err instanceof Error ? (err.stack ?? err.message) : err)
+  const cause = (err as { cause?: unknown })?.cause
+  if (cause) console.error('cause:', cause)
   process.exit(1)
 })

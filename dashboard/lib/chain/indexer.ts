@@ -164,8 +164,7 @@ export async function runIndexer(opts: { maxPages?: number } = {}): Promise<Inde
             const offer = await readOffer(id)
             return offer ? offerRow(offer, offerTx.get(id) ?? '', pageMax) : null
           } catch (err) {
-            console.error(`indexer: offer ${id} read failed: ${(err as Error).message}`)
-            return null
+            throw new Error(`offer ${id} read failed: ${(err as Error).message}`)
           }
         }),
       ),
@@ -175,8 +174,7 @@ export async function runIndexer(opts: { maxPages?: number } = {}): Promise<Inde
             const trade = await readTrade(id)
             return trade ? tradeRow(trade, pageMax) : null
           } catch (err) {
-            console.error(`indexer: trade ${id} read failed: ${(err as Error).message}`)
-            return null
+            throw new Error(`trade ${id} read failed: ${(err as Error).message}`)
           }
         }),
       ),

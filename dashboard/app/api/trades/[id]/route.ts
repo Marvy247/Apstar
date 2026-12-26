@@ -17,7 +17,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (tradeId <= 0n) return jsonError('BAD_REQUEST', 'Trade id must be a positive integer', 400)
 
   if (!hasDatabase()) {
-    const fixture = getTrade(Number(tradeId))
+    const fixture = await getTrade(Number(tradeId))
     if (!fixture) return jsonError('NotFound', 'Trade not found on this desk', 404)
     return Response.json(
       { data: { ...fixture.data, quote: serializeQuote(fixture.data.quote) }, meta: fixture.meta },
