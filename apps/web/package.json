@@ -10,6 +10,8 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@apstar/config": "workspace:*",
+    "@apstar/shared": "workspace:*",
     "@creit.tech/stellar-wallets-kit": "2.8.0",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-dialog": "^1.1.15",

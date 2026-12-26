@@ -38,14 +38,16 @@
       "issuer": "GAQYZ62VU57MMWNVBXZMBXPRS6VPPE7SPTGT6F4DWYYSPDNRGZOMMZ4B",
       "sac": "CDH5EF7AG4EB2GSDF7KWXAN6Y4WC755PRJJZ2REYVY2MNXHYXECMXN45",
       "flags": 11,
-      "decimals": 7
+      "decimals": 7,
+      "sacDeployTx": "462313d1988fa2e49cbb250fef0ba4148871d590a5e2818a0b4a2fbf9d3f58f4"
     },
     "TUSDC": {
       "code": "TUSDC",
       "issuer": "GAZJW5R5HZX3T2MPQYIVVU7CCSKXV23JHIZA62HIILKGHC7V6YNIU34S",
       "sac": "CBNGH7APHBJHYG7J7SAO5QLOVYBLF6NDZZ5YRYERDWZX4ORFVPX6O7UY",
       "flags": 0,
-      "decimals": 7
+      "decimals": 7,
+      "sacDeployTx": "6df4f225f7129f463d43c4fab11e2507b3ffb033f5bbe1cfe98a1a5bc4a0fd27"
     }
   },
   "mintTxs": {
@@ -54,6 +56,25 @@
     "lender.TUSDC": "0010a0774dde2bf2487534b5d120a0da1f53ebca5f5f9acfe30add07add6ea84",
     "feeRecipient.TUSDC": "f6252630965c18ed94c1ee1dfe7003f1b113e60e818758ae21b2d9377488d390",
     "borrower.TUSDC": "a02d05d7667020553d57f0be36d677e4aef48f3e7392162d9bbfb5b2ce0fabe7"
+  },
+  "setupTxs": {
+    "issuerFlags": "7f1012d111f53c9c53131d08d7985098960f0b6a6eaacd0dc71aea31f6da3ec4",
+    "oracleWasmUpload": "fddc6fb9118ab6f966ea2c9f302c5583bf0b47db8f6dd2ed836d7dd4ff989fa2",
+    "deskWasmUpload": "c162f26ce9928a0b0976a7b5a05395e9f8a08dc6cb533db5306f627ec341916b",
+    "trustline.borrower.TBILL": "1c00b80e8dae65f10f5ed2496aa429c4a0c2ae07ee310eb76192b16c8acd4da7",
+    "trustline.lender.TBILL": "e2d8563c09d682be1cd66d30e3c94f6a721dc72e0a0bd7ba4ad43c05ecc0d0dd",
+    "trustline.feeRecipient.TBILL": "7be4380be7349d2922faf3075345ba8a510aa330c4b16b1d4a6c99280d36f4c0",
+    "trustline.borrower.TUSDC": "7aed8a0015e2a82fb9c1af773d8a2be1c23cd6dfe10d505b9a5bb26c2ac9fa18",
+    "trustline.lender.TUSDC": "ef8e7d9d25de4d8314d9c639bc2654f63bd1a6e4bf1cdd8fbc967349792d2d72",
+    "trustline.feeRecipient.TUSDC": "21df868c27e9ad9be873fcba02575b7aefdfa3a559a0b3f368a1e5a729caba09",
+    "trustlineAuthorization.borrower.TBILL": "0fc26161e5f5bf6de481575ca40d32532b2c6d989e6aeeccd4b1f64c94bf92ee",
+    "trustlineAuthorization.lender.TBILL": "aee32128503ef524b2a125e152d56b2af52f3d461b10d5b465228c1ab36c4d82",
+    "trustlineAuthorization.feeRecipient.TBILL": "24e0fbe61c8f86478aa9a47365974c2676ca854d76b92ff72b646bb6967926ca",
+    "cashRegistration": "f1548bc1cd0c0ae273ac4764bc20ef0fcfdb5dec502a659343ce45a92f0bf017",
+    "collateralRegistration": "f81b4f1daed4566c33eaf887e2f004897be1bb9fdf07dea04aaa8b681e584cc2",
+    "oracleRegisterAsset": "0a6b5bf7969354f7c615d71e0c6fd17484f277e8da8b4a3cb76aa6b52ff6b823",
+    "publishNav": "d78e2b7b5769276e5a14cab7766c9c89d3e4f1640c072dfc872a890163fea205",
+    "deskAuthorization": "005cbcd93a48615c3dff582906cf4748fec0665d285965efb77644ce2b1c5c4e"
   },
   "deployedAt": "2026-12-25T23:42:29.902Z",
   "contracts": {

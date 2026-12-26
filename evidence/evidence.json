@@ -17,6 +17,144 @@
   ],
   "transactions": [
     {
+      "key": "issuer_flags",
+      "txHash": "7f1012d111f53c9c53131d08d7985098960f0b6a6eaacd0dc71aea31f6da3ec4",
+      "description": "Set TBILL issuer flags to 11 (auth required, revocable, clawback)",
+      "expect": []
+    },
+    {
+      "key": "trustline_borrower_tbill",
+      "txHash": "1c00b80e8dae65f10f5ed2496aa429c4a0c2ae07ee310eb76192b16c8acd4da7",
+      "description": "Borrower creates the TBILL trustline",
+      "expect": []
+    },
+    {
+      "key": "authorize_tbill_borrower",
+      "txHash": "0fc26161e5f5bf6de481575ca40d32532b2c6d989e6aeeccd4b1f64c94bf92ee",
+      "description": "Issuer authorizes the borrower's TBILL trustline",
+      "expect": []
+    },
+    {
+      "key": "trustline_borrower_tusdc",
+      "txHash": "7aed8a0015e2a82fb9c1af773d8a2be1c23cd6dfe10d505b9a5bb26c2ac9fa18",
+      "description": "Borrower creates the TUSDC trustline",
+      "expect": []
+    },
+    {
+      "key": "trustline_lender_tbill",
+      "txHash": "e2d8563c09d682be1cd66d30e3c94f6a721dc72e0a0bd7ba4ad43c05ecc0d0dd",
+      "description": "Lender creates the TBILL trustline",
+      "expect": []
+    },
+    {
+      "key": "authorize_tbill_lender",
+      "txHash": "aee32128503ef524b2a125e152d56b2af52f3d461b10d5b465228c1ab36c4d82",
+      "description": "Issuer authorizes the lender's TBILL trustline",
+      "expect": []
+    },
+    {
+      "key": "trustline_lender_tusdc",
+      "txHash": "ef8e7d9d25de4d8314d9c639bc2654f63bd1a6e4bf1cdd8fbc967349792d2d72",
+      "description": "Lender creates the TUSDC trustline",
+      "expect": []
+    },
+    {
+      "key": "trustline_fee_recipient_tbill",
+      "txHash": "7be4380be7349d2922faf3075345ba8a510aa330c4b16b1d4a6c99280d36f4c0",
+      "description": "Fee recipient creates the TBILL trustline",
+      "expect": []
+    },
+    {
+      "key": "authorize_tbill_fee_recipient",
+      "txHash": "24e0fbe61c8f86478aa9a47365974c2676ca854d76b92ff72b646bb6967926ca",
+      "description": "Issuer authorizes the fee recipient's TBILL trustline",
+      "expect": []
+    },
+    {
+      "key": "trustline_fee_recipient_tusdc",
+      "txHash": "21df868c27e9ad9be873fcba02575b7aefdfa3a559a0b3f368a1e5a729caba09",
+      "description": "Fee recipient creates the TUSDC trustline",
+      "expect": []
+    },
+    {
+      "key": "mint_borrower_tbill",
+      "txHash": "90fb3794f9c5f7ce3bff10827f3e2153838700de325388ed5fd23ca2b6ae6453",
+      "description": "Mint 500,000 TBILL to the borrower",
+      "expect": []
+    },
+    {
+      "key": "mint_lender_tbill",
+      "txHash": "b7900beb9b3b92307700734b7860936c8e45220a8ff402b6fca96688768bc9e6",
+      "description": "Mint 100,000 TBILL to the lender",
+      "expect": []
+    },
+    {
+      "key": "mint_lender_tusdc",
+      "txHash": "0010a0774dde2bf2487534b5d120a0da1f53ebca5f5f9acfe30add07add6ea84",
+      "description": "Mint 1,000,000 TUSDC to the lender",
+      "expect": []
+    },
+    {
+      "key": "mint_fee_recipient_tusdc",
+      "txHash": "f6252630965c18ed94c1ee1dfe7003f1b113e60e818758ae21b2d9377488d390",
+      "description": "Mint 10,000 TUSDC to the fee recipient",
+      "expect": []
+    },
+    {
+      "key": "mint_borrower_tusdc",
+      "txHash": "a02d05d7667020553d57f0be36d677e4aef48f3e7392162d9bbfb5b2ce0fabe7",
+      "description": "Mint 5,000 TUSDC to the borrower",
+      "expect": []
+    },
+    {
+      "key": "tbill_sac_deploy",
+      "txHash": "462313d1988fa2e49cbb250fef0ba4148871d590a5e2818a0b4a2fbf9d3f58f4",
+      "description": "Deploy the TBILL Stellar Asset Contract",
+      "expect": []
+    },
+    {
+      "key": "tusdc_sac_deploy",
+      "txHash": "6df4f225f7129f463d43c4fab11e2507b3ffb033f5bbe1cfe98a1a5bc4a0fd27",
+      "description": "Deploy the TUSDC Stellar Asset Contract",
+      "expect": []
+    },
+    {
+      "key": "oracle_wasm_upload",
+      "txHash": "fddc6fb9118ab6f966ea2c9f302c5583bf0b47db8f6dd2ed836d7dd4ff989fa2",
+      "description": "Upload the apstar_oracle wasm",
+      "expect": []
+    },
+    {
+      "key": "desk_wasm_upload",
+      "txHash": "c162f26ce9928a0b0976a7b5a05395e9f8a08dc6cb533db5306f627ec341916b",
+      "description": "Upload the apstar_desk wasm",
+      "expect": []
+    },
+    {
+      "key": "register_cash_tusdc",
+      "txHash": "f1548bc1cd0c0ae273ac4764bc20ef0fcfdb5dec502a659343ce45a92f0bf017",
+      "description": "Register TUSDC as the desk cash token",
+      "expect": ["cash_set"]
+    },
+    {
+      "key": "register_collateral_tbill",
+      "txHash": "f81b4f1daed4566c33eaf887e2f004897be1bb9fdf07dea04aaa8b681e584cc2",
+      "description": "Register TBILL collateral with the demo oracle",
+      "expect": ["collateral_set"]
+    },
+    {
+      "key": "oracle_register_asset",
+      "txHash": "0a6b5bf7969354f7c615d71e0c6fd17484f277e8da8b4a3cb76aa6b52ff6b823",
+      "description": "Register the TBILL asset on the oracle",
+      "expect": []
+    },
+    {
+      "key": "authorize_desk_tbill",
+      "txHash": "005cbcd93a48615c3dff582906cf4748fec0665d285965efb77644ce2b1c5c4e",
+      "description": "Authorize the desk contract on the TBILL SAC",
+      "expect": []
+    },
+    {
       "key": "publish_nav",
       "txHash": "d78e2b7b5769276e5a14cab7766c9c89d3e4f1640c072dfc872a890163fea205",
       "description": "Publish initial NAV 1.0000 (100000000000000 at 14 decimals) for TBILL",

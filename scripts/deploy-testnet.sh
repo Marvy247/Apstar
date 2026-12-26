@@ -52,7 +52,11 @@ done
 
 invoke_write() {
   local id="$1" source_key="$2"; shift 2
-  stellar contract invoke --id "$id" --source "$source_key" --network "$NETWORK" -- "$@"
+  stellar contract invoke --id "$id" --source "$source_key" --network "$NETWORK" -- "$@" 2>&1
+}
+
+extract_tx() {
+  grep -oE '[0-9a-f]{64}' | tail -1 || true
 }
 
 invoke_read() {
@@ -133,23 +137,31 @@ else
   save_contract desk apstar_desk "$DESK_ID" "$DESK_WASM_HASH" "$DESK_TX"
 fi
 
+CASH_TX=""
+COLLATERAL_TX=""
+ORACLE_REGISTER_TX=""
+PUBLISH_NAV_TX=""
+DESK_AUTH_TX=""
+
 # 4) Register cash and collateral.
 if invoke_read "$DESK_ID" get_cash_config --token "$TUSDC_SAC" | grep -q "decimals"; then
   echo "Cash token already registered"
 else
   echo "Registering cash token..."
-  invoke_write "$DESK_ID" "${PREFIX}deployer" set_cash_token \
-    --admin "$DEPLOYER_G" --token "$TUSDC_SAC" --enabled true >/dev/null
+  CASH_TX="$(invoke_write "$DESK_ID" "${PREFIX}deployer" set_cash_token \
+    --admin "$DEPLOYER_G" --token "$TUSDC_SAC" --enabled true | extract_tx)"
+  echo "Cash registration tx ${CASH_TX:-unknown}"
 fi
 
 if invoke_read "$DESK_ID" get_collateral_config --token "$TBILL_SAC" | grep -q "decimals"; then
   echo "Collateral already registered"
 else
   echo "Registering collateral..."
-  invoke_write "$DESK_ID" "${PREFIX}deployer" set_collateral \
+  COLLATERAL_TX="$(invoke_write "$DESK_ID" "${PREFIX}deployer" set_collateral \
     --admin "$DEPLOYER_G" --token "$TBILL_SAC" --oracle "$ORACLE_ID" \
     --asset '{"Other":"TBILL"}' --maintenance_bps 100 --max_haircut_bps 1000 \
-    --max_nav_age_secs 0 --enabled true >/dev/null
+    --max_nav_age_secs 0 --enabled true | extract_tx)"
+  echo "Collateral registration tx ${COLLATERAL_TX:-unknown}"
 fi
 
 # 5) Register TBILL on the oracle and publish NAV 1.0000.
@@ -157,8 +169,9 @@ if invoke_read "$ORACLE_ID" assets | grep -q "TBILL"; then
   echo "TBILL already registered on oracle"
 else
   echo "Registering TBILL on oracle..."
-  invoke_write "$ORACLE_ID" "${PREFIX}issuer" register_asset \
-    --admin "$ISSUER_G" --asset '{"Other":"TBILL"}' >/dev/null
+  ORACLE_REGISTER_TX="$(invoke_write "$ORACLE_ID" "${PREFIX}issuer" register_asset \
+    --admin "$ISSUER_G" --asset '{"Other":"TBILL"}' | extract_tx)"
+  echo "Oracle asset registration tx ${ORACLE_REGISTER_TX:-unknown}"
 fi
 
 LAST_PRICE="$(invoke_read "$ORACLE_ID" lastprice --asset '{"Other":"TBILL"}')"
@@ -166,9 +179,10 @@ if echo "$LAST_PRICE" | grep -q "$NAV_PAR"; then
   echo "NAV already at 1.0000"
 else
   echo "Publishing NAV 1.0000..."
-  invoke_write "$ORACLE_ID" "${PREFIX}issuer" set_price \
+  PUBLISH_NAV_TX="$(invoke_write "$ORACLE_ID" "${PREFIX}issuer" set_price \
     --admin "$ISSUER_G" --asset '{"Other":"TBILL"}' \
-    --price "$NAV_PAR" --timestamp "$(date +%s)" >/dev/null
+    --price "$NAV_PAR" --timestamp "$(date +%s)" | extract_tx)"
+  echo "NAV publish tx ${PUBLISH_NAV_TX:-unknown}"
 fi
 
 # 6) Authorize the desk on the TBILL SAC.
@@ -176,7 +190,8 @@ if [ "$(invoke_read "$TBILL_SAC" authorized --id "$DESK_ID" | tr -d '[:space:]')
   echo "Desk already authorized on TBILL SAC"
 else
   echo "Authorizing desk on TBILL SAC..."
-  invoke_write "$TBILL_SAC" "${PREFIX}issuer" set_authorized --id "$DESK_ID" --authorize true >/dev/null
+  DESK_AUTH_TX="$(invoke_write "$TBILL_SAC" "${PREFIX}issuer" set_authorized --id "$DESK_ID" --authorize true | extract_tx)"
+  echo "Desk authorization tx ${DESK_AUTH_TX:-unknown}"
 fi
 
 DEPLOY_LEDGER="$(curl -fsS --max-time 20 "$RPC_URL" -H 'Content-Type: application/json' \
@@ -186,6 +201,8 @@ DEPLOY_LEDGER="$(curl -fsS --max-time 20 "$RPC_URL" -H 'Content-Type: applicatio
 ORACLE_ID="$ORACLE_ID" ORACLE_TX="$ORACLE_TX" ORACLE_WASM_HASH="$ORACLE_WASM_HASH" \
 DESK_ID="$DESK_ID" DESK_TX="$DESK_TX" DESK_WASM_HASH="$DESK_WASM_HASH" \
 DEPLOY_LEDGER="${DEPLOY_LEDGER:-0}" \
+CASH_TX="$CASH_TX" COLLATERAL_TX="$COLLATERAL_TX" ORACLE_REGISTER_TX="$ORACLE_REGISTER_TX" \
+PUBLISH_NAV_TX="$PUBLISH_NAV_TX" DESK_AUTH_TX="$DESK_AUTH_TX" \
 node <<'NODE'
 const fs = require("node:fs");
 const path = "deployments/testnet.json";
@@ -212,6 +229,15 @@ m.feeds.demo = {
   decimals: 14,
   resolution: 300,
 };
+m.setupTxs = m.setupTxs || {};
+const record = (key, value) => {
+  if (value && /^[0-9a-f]{64}$/.test(value)) m.setupTxs[key] = value;
+};
+record("cashRegistration", process.env.CASH_TX);
+record("collateralRegistration", process.env.COLLATERAL_TX);
+record("oracleRegisterAsset", process.env.ORACLE_REGISTER_TX);
+record("publishNav", process.env.PUBLISH_NAV_TX);
+record("deskAuthorization", process.env.DESK_AUTH_TX);
 fs.writeFileSync(path, JSON.stringify(m, null, 2) + "\n");
 NODE
 

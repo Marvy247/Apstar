@@ -154,7 +154,7 @@ Priority: **P0** = required for submission; **P1** = required if the feature shi
 | ID | Test | P | Asserts |
 | --- | --- | --- | --- |
 | C-37 | `interest_one_day_matches_example` | P0 | `145_833_333` |
-| C-38 | `interest_seven_days_matches_example` | P0 | `1_020_833_331` |
+| C-38 | `interest_seven_days_matches_example` | P0 | `1_020_833_333` |
 | C-39 | `close_pays_principal_interest_fee` | P0 | borrower pays debt; lender +interest−fee; fee recipient +fee; collateral returned; status `Closed` |
 | C-40 | `close_before_min_accrual_pays_one_day` | P0 | elapsed 10 s → interest as 1 day |
 | C-41 | `close_early_is_allowed` | P0 | before maturity succeeds |

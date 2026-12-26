@@ -137,6 +137,7 @@ async function main(): Promise<void> {
   };
   manifest.assets = manifest.assets ?? {};
   manifest.mintTxs = manifest.mintTxs ?? {};
+  manifest.setupTxs = manifest.setupTxs ?? {};
 
   // 1) Issuer flags: TBILL issuer gets flags 11; cash issuer must stay flag-free.
   let issuerAccount = await loadAccount(issuer.publicKey());
@@ -156,6 +157,7 @@ async function main(): Promise<void> {
       );
     }
     const txHash = await submit(issuer, [Operation.setOptions({ setFlags: TBILL_FLAGS })]);
+    manifest.setupTxs.issuerFlags = txHash;
     log(`set issuer flags 11 (tx ${txHash})`);
     issuerAccount = await loadAccount(issuer.publicKey());
   } else {
@@ -181,6 +183,7 @@ async function main(): Promise<void> {
       let line = trustlineBalance(account, asset);
       if (!line) {
         const txHash = await submit(holder, [Operation.changeTrust({ asset })]);
+        manifest.setupTxs[`trustline.${name}.${asset.getCode()}`] = txHash;
         log(`created ${asset.getCode()} trustline for ${name} (tx ${txHash})`);
         account = await loadAccount(holder.publicKey());
         line = trustlineBalance(account, asset);
@@ -195,6 +198,7 @@ async function main(): Promise<void> {
               flags: { authorized: true },
             }),
           ]);
+          manifest.setupTxs[`trustlineAuthorization.${name}.TBILL`] = txHash;
           log(`authorized TBILL trustline for ${name} (tx ${txHash})`);
         } else {
           log(`TBILL trustline for ${name} already authorized`);

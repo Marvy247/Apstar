@@ -3,6 +3,7 @@ import { GeistSans } from 'geist/font/sans'
 import { GeistMono } from 'geist/font/mono'
 import { Toaster } from 'sonner'
 import { WalletProvider } from '@/components/wallet/wallet-provider'
+import { assertConfig } from '@/lib/config'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -35,6 +36,7 @@ export const viewport: Viewport = {
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  assertConfig()
   return (
     <html lang="en" className="dark">
       <body className={`${GeistSans.variable} ${GeistMono.variable} bg-canvas font-sans text-ink antialiased`}>

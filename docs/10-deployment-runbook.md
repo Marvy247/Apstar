@@ -270,6 +270,10 @@ commit message.
 }
 ```
 
+Optional fields also accepted by the schema: `assets.<CODE>.sacDeployTx` (SAC deploy hash), `mintTxs` (role → tx hash),
+and `setupTxs` (flat map of setup hashes such as `issuerFlags`, `trustline.*`, `trustlineAuthorization.*`,
+`cashRegistration`, `collateralRegistration`, `oracleRegisterAsset`, `publishNav`, `deskAuthorization`).
+
 Validate it with `pnpm tsx scripts/check-deployment.ts` (schema in `packages/config/deployment.ts`). The app refuses to
 build with missing required fields.
 

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { StrKey } from "@stellar/stellar-sdk";
+import { formatDeploymentIssues, deploymentSchema } from "../packages/config/src/deployment.ts";
 import { NETWORK, ROOT, loadEnv, log, readManifest } from "./lib/common.ts";
 
 loadEnv();
@@ -29,6 +30,15 @@ function sha256File(path: string): string | null {
 
 function main(): void {
   const manifest = readManifest();
+  const parsedManifest = deploymentSchema.safeParse(manifest);
+  if (parsedManifest.success) {
+    log("  ok   manifest matches the zod schema in packages/config");
+  } else {
+    for (const issue of formatDeploymentIssues(parsedManifest.error)) {
+      log(`  FAIL manifest schema: ${issue}`);
+      failures.push(`manifest schema: ${issue}`);
+    }
+  }
   check(manifest.network === NETWORK, "network is testnet", String(manifest.network));
   check(
     manifest.networkPassphrase === "Test SDF Network ; September 2015",
@@ -78,6 +88,17 @@ function main(): void {
     } else {
       log(`  note local ${wasmName} not built; skipped hash comparison`);
     }
+  }
+
+  const setupTxs = manifest.setupTxs ?? {};
+  for (const [key, value] of Object.entries(setupTxs)) {
+    check(isHex64(value), `setupTxs.${key} is 64 hex`, String(value));
+  }
+  if (manifest.assets?.TBILL?.sacDeployTx) {
+    check(isHex64(manifest.assets.TBILL.sacDeployTx), "assets.TBILL.sacDeployTx is 64 hex", String(manifest.assets.TBILL.sacDeployTx));
+  }
+  if (manifest.assets?.TUSDC?.sacDeployTx) {
+    check(isHex64(manifest.assets.TUSDC.sacDeployTx), "assets.TUSDC.sacDeployTx is 64 hex", String(manifest.assets.TUSDC.sacDeployTx));
   }
 
   if (manifest.contracts?.oracle?.id) {
