@@ -123,7 +123,7 @@ If time is tight, drop scene 14 (hold) from the video but keep it in the README 
 > percent, and the borrower has one hour."
 >
 > **2:35 — Top up.**
-> "The borrower tops up twenty-one thirty-eight point nine TBILL — the exact amount the contract computed — and the position is
+> "The borrower tops up two thousand one hundred thirty-eight point nine TBILL — the exact amount the contract computed — and the position is
 > healthy again."
 >
 > **2:50 — Close.**

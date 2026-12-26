@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import deployment from '../../deployments/testnet.json'
+import deployment from '../../../deployments/testnet.json'
 import { PUBLIC_CHAIN } from './public-config'
 
 describe('PUBLIC_CHAIN matches deployments/testnet.json', () => {

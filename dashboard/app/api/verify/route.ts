@@ -4,6 +4,7 @@ import { updateEvidenceRow } from '@/lib/db/queries'
 import { verifyEvidence } from '@/lib/verify'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 export async function GET(request: Request) {
   const limited = readRateLimit(request, 'verify')

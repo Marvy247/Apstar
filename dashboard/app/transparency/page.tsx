@@ -12,30 +12,32 @@ import { formatNav, formatTimestamp, relativeTime } from '@/lib/format'
 export const metadata: Metadata = { title: 'Transparency' }
 export const dynamic = 'force-dynamic'
 
-const feeds = [
-  {
-    name: 'apstar_oracle',
-    role: 'Demo NAV feed',
-    status: 'active' as const,
-    detail: 'SEP-40, 14 decimals, 30-minute resolution, bounded history of 288 points.',
-  },
-  {
-    name: 'Reflector',
-    role: 'Production option',
-    status: 'not-configured' as const,
-    detail: 'Mainnet SEP-40 feed. The desk consumes the standard interface, so switching is a config value.',
-  },
-  {
-    name: 'RedStone',
-    role: 'Production option',
-    status: 'not-configured' as const,
-    detail: '47–55 feeds including USDY, BENJI, deJTRSY and CETES. Not wired in the hackathon build.',
-  },
-]
-
 export default async function TransparencyPage() {
   const nav = (await getNav()).data
   const manifest = loadDeployment()
+  const resolutionSecs = manifest.feeds.demo.resolution
+  const resolutionLabel =
+    resolutionSecs >= 60 && resolutionSecs % 60 === 0 ? `${resolutionSecs / 60} min` : `${resolutionSecs} s`
+  const feeds = [
+    {
+      name: 'apstar_oracle',
+      role: 'Demo NAV feed',
+      status: 'active' as const,
+      detail: `SEP-40, ${manifest.feeds.demo.decimals} decimals, ${resolutionLabel} resolution, bounded history of 288 points.`,
+    },
+    {
+      name: 'Reflector',
+      role: 'Production option',
+      status: 'not-configured' as const,
+      detail: 'Mainnet SEP-40 feed. The desk consumes the standard interface, so switching is a config value.',
+    },
+    {
+      name: 'RedStone',
+      role: 'Production option',
+      status: 'not-configured' as const,
+      detail: '47–55 feeds including USDY, BENJI, deJTRSY and CETES. Not wired in the hackathon build.',
+    },
+  ]
   const first = nav.history[0]?.price
   const changeBps = first && first !== '0' ? Number(((BigInt(nav.price) - BigInt(first)) * 10_000n) / BigInt(first)) : 0
   const changeLabel = nav.history.length > 1 ? `${changeBps >= 0 ? '+' : ''}${(changeBps / 100).toFixed(2)}%` : '—'
@@ -53,7 +55,7 @@ export default async function TransparencyPage() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Current NAV" value={formatNav(nav.price)} sub={`${nav.ageSecs}s old`} icon={<Radio className="size-3.5" />} tone="primary" />
           <Stat label="History change" value={changeLabel} sub={nav.history.length > 1 ? `from ${formatNav(first ?? '0')}` : 'one point so far'} icon={<ArrowDownToLine className="size-3.5" />} />
-          <Stat label="Resolution" value="30 min" sub="no interpolation" icon={<Clock className="size-3.5" />} />
+          <Stat label="Resolution" value={resolutionLabel} sub="no interpolation" icon={<Clock className="size-3.5" />} />
           <Stat label="Staleness guard" value="36 h" sub="fail closed" icon={<ShieldCheck className="size-3.5" />} tone="warning" />
         </div>
 

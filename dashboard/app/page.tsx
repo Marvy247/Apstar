@@ -20,8 +20,8 @@ import { Chip, DemoBadge } from '@/components/common/badges'
 import { Reveal } from '@/components/landing/reveal'
 import { RepoTicket } from '@/components/landing/repo-ticket'
 import { Button } from '@/components/ui/button'
-import { getBook, getStats } from '@/lib/data'
-import { formatBps, formatDuration } from '@/lib/format'
+import { getBook, getNav, getStats } from '@/lib/data'
+import { formatBps, formatDuration, formatNav, relativeTime } from '@/lib/format'
 import { SITE } from '@/lib/site'
 
 const steps = [
@@ -63,7 +63,8 @@ const comparison = [
 export const dynamic = 'force-dynamic'
 
 export default async function LandingPage() {
-  const [{ data: offers }, stats] = await Promise.all([getBook(), getStats()])
+  const [{ data: offers }, stats, navResult] = await Promise.all([getBook(), getStats(), getNav()])
+  const nav = navResult.data
   const top = offers.slice(0, 3)
 
   return (
@@ -152,7 +153,7 @@ export default async function LandingPage() {
                 { label: 'Open principal', value: <><Amount value={stats.principalOpen} symbol="TUSDC" /></>, sub: 'escrowed on the desk' },
                 { label: 'Weighted rate', value: formatBps(stats.weightedRateBps), sub: 'fixed, per trade' },
                 { label: 'Open offers', value: String(stats.offersOpen), sub: 'funded and fillable' },
-                { label: 'TBILL NAV', value: '0.9700', sub: 'published 12s ago' },
+                { label: 'TBILL NAV', value: formatNav(nav.price), sub: `published ${relativeTime(nav.ts)}` },
               ].map((s, i) => (
                 <div key={s.label} className={`px-5 py-5 ${i > 1 ? 'border-t border-line md:border-t-0' : ''} ${i % 2 === 1 ? 'border-l-0 md:border-l' : ''}`}>
                   <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-faint">{s.label}</p>

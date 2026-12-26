@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Wallet,
 } from 'lucide-react'
+import { loadDeployment } from '@apstar/config'
 import { AppShell } from '@/components/app-shell'
 import { Amount } from '@/components/common/amount'
 import { Chip, StatusBadge } from '@/components/common/badges'
@@ -36,7 +37,14 @@ export default async function TradePage({ params }: { params: Promise<{ id: stri
   if (!result) notFound()
   const { trade, quote, events } = result.data
   const nav = navResult.data
-  void nav
+  const manifest = loadDeployment()
+  const resolutionSecs = manifest.feeds.demo.resolution
+  const resolutionLabel =
+    resolutionSecs >= 60 && resolutionSecs % 60 === 0 ? `${resolutionSecs / 60} min` : `${resolutionSecs} s`
+  const firstPrice = nav.history[0]?.price
+  const changeBps =
+    firstPrice && firstPrice !== '0' ? Number(((BigInt(nav.price) - BigInt(firstPrice)) * 10_000n) / BigInt(firstPrice)) : 0
+  const changeLabel = nav.history.length > 1 ? `${changeBps >= 0 ? '+' : ''}${(changeBps / 100).toFixed(2)}%` : '—'
   const pair = `${trade.collateralCode}/${trade.cashCode}`
 
   return (
@@ -101,14 +109,14 @@ export default async function TradePage({ params }: { params: Promise<{ id: stri
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="num text-lg font-semibold text-ink">{formatNav(nav.price)}</span>
-                  <Chip tone="danger">−3.00%</Chip>
+                  <Chip tone={nav.history.length > 1 ? (changeBps >= 0 ? 'success' : 'danger') : 'neutral'}>{changeLabel}</Chip>
                 </div>
               </div>
               <div className="px-2 pb-2 pt-4">
                 <NavChart history={nav.history} />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3 text-[10px] text-faint">
-                <span>24 hours · resolution 30 min · stale after 36h</span>
+                <span>24 hours · resolution {resolutionLabel} · stale after 36h</span>
                 <span className="flex items-center gap-1"><Clock className="size-3" /> Age {nav.ageSecs}s</span>
               </div>
             </div>

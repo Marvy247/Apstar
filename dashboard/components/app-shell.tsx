@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { Logo, LogoMark } from '@/components/brand/logo'
+import { useDataSource } from '@/components/runtime-config'
 import { WalletButton } from '@/components/wallet/wallet-button'
 import { SITE } from '@/lib/site'
 import { cn } from '@/lib/utils'
@@ -40,6 +41,7 @@ const nav = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const dataSource = useDataSource()
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const navContent = (
@@ -118,7 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      {SITE.dataSource === 'fixture' ? (
+      {dataSource === 'fixture' ? (
         <div className="relative z-40 border-b border-accent/20 bg-accent/[0.06]">
           <div className="mx-auto flex max-w-[1500px] items-center justify-center gap-2 px-4 py-1.5 text-center text-[10px] text-accent/90">
             <ShieldCheck className="size-3" />

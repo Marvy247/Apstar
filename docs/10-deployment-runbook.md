@@ -282,62 +282,70 @@ build with missing required fields.
 ## 6. Database
 
 ```bash
-pnpm --filter web drizzle-kit generate     # if schema changed
-pnpm --filter web drizzle-kit migrate
-pnpm tsx scripts/seed-parties.ts           # labels/roles from the manifest
+pnpm --filter @apstar/web db:generate      # if schema changed
+pnpm db:migrate
+pnpm seed-parties                          # labels/roles from the manifest
 ```
 
 Set `INDEXER_START_LEDGER` to `deployLedger - 1`, then run one tick:
 
 ```bash
-pnpm --filter web indexer:once
+pnpm indexer:once                          # the root script sets the react-server conditions
 psql "$DATABASE_URL" -c "select last_ledger, last_error from indexer_state"
 ```
 
-Backfill until caught up:
+Backfill until caught up (each tick is bounded to 10 RPC pages):
 
 ```bash
-pnpm --filter web indexer:backfill         # loops until lag < 5 ledgers or 10 minutes
+for i in $(seq 1 20); do pnpm indexer:once; done
 ```
 
 ---
 
 ## 7. Web app deployment (Vercel)
 
-1. Import the GitHub repo. Use the repository root: the checked-in `vercel.json` sets
-   `installCommand: pnpm install --frozen-lockfile` and `buildCommand: pnpm --filter @apstar/web build`.
-   If you set Root Directory to `dashboard` instead, use `pnpm install` from the repo root for the pnpm workspace.
-2. Node 22. The build runs `scripts/publish-evidence.ts` as the `dashboard` prebuild step; it copies the manifest and
-   `evidence/evidence.json` into `dashboard/`.
+1. Import the GitHub repo and set **Root Directory to `dashboard`**. The checked-in `dashboard/vercel.json` sets
+   `framework: nextjs`, `installCommand: pnpm install --frozen-lockfile` and `buildCommand: pnpm build`. pnpm finds
+   the workspace root through `pnpm-workspace.yaml` and installs all workspace packages. Do not use the repo root as
+   the Root Directory: there is no `next.config.js` there.
+2. Node 22. The build runs `../scripts/publish-evidence.ts` as the `dashboard` prebuild step; it copies the manifest
+   and `evidence/evidence.json` into `dashboard/`.
 3. Environment variables (Production and Preview):
    - `NEXT_PUBLIC_DATA_SOURCE=chain`
    - `NEXT_PUBLIC_NETWORK=testnet`
    - `NEXT_PUBLIC_DESK_ID`, `NEXT_PUBLIC_ORACLE_ID`, `NEXT_PUBLIC_TBILL_SAC`, `NEXT_PUBLIC_TUSDC_SAC`
    - `NEXT_PUBLIC_TBILL_CODE=TBILL`, `NEXT_PUBLIC_TUSDC_CODE=TUSDC`, `NEXT_PUBLIC_ISSUER_ADDRESS`
-   - `NEXT_PUBLIC_SITE_URL=https://<your-domain>`
+   - `NEXT_PUBLIC_SITE_URL=https://<your-domain>` (used for metadata and the sitemap)
    - `DATABASE_URL` (Neon Postgres), `CRON_SECRET`
    - Optional: `INDEXER_START_LEDGER` (use `deployLedger - 1`), `INDEXER_SOURCE`, `REDSTONE_MAINNET_FEED`
    - Set all four contract IDs even though `deployments/testnet.json` is copied: the root layout validates them at
      build time in chain mode.
-4. Keep `vercel.json` at the repository root (already committed):
+4. Keep `dashboard/vercel.json` (already committed):
 
 ```json
 {
-  "buildCommand": "pnpm --filter @apstar/web build",
+  "framework": "nextjs",
   "installCommand": "pnpm install --frozen-lockfile",
-  "crons": [{ "path": "/api/indexer/run", "schedule": "* * * * *" }]
+  "buildCommand": "pnpm build",
+  "crons": [{ "path": "/api/indexer/run", "schedule": "0 0 * * *" }]
 }
 ```
 
+   Vercel **Hobby** accepts only daily cron schedules, so the checked-in schedule is daily. On Pro, change it to
+   `* * * * *` for a minute tick. On Hobby, the browser calls `POST /api/indexer/sync` after each confirmed wallet
+   action, so the read model updates without a minute cron.
 5. Before the first deploy, run `pnpm db:migrate` against the Neon URL, then run one indexer tick with
-   `NODE_OPTIONS='--conditions=react-server' pnpm indexer:once` (or wait for the cron).
+   `pnpm indexer:once` (or wait for the cron).
 6. Deploy, then hit `/api/health`, `/api/verify`, `/api/book` and `/` on the live URL. Health must be green, verify must
-   report 63/63 transactions and 2/2 wasm matches, and the desk must show the open offer rows.
+   report 63/63 transactions and 2/2 wasm matches, and the desk must show the open offer rows. Verify wraps RPC reads
+   in timeouts, checks transactions with limited concurrency and caches a fully green result for 45 s; when RPC is
+   down it returns an error quickly instead of hanging.
 7. Add the production domain to the README and BUIDL.
 
 Troubleshooting: if Vercel build fails with `Apstar configuration error`, one of the four `NEXT_PUBLIC_*_ID/SAC`
-variables is missing. If RPC reads time out from your machine, the code retries; Vercel's network normally has lower
-latency than the local build machine.
+variables is missing. If Vercel rejects the deployment because of the cron schedule, confirm the Root Directory is
+`dashboard` and the schedule is daily on Hobby. If RPC reads time out from your machine, the code retries; Vercel's
+network normally has lower latency than the local build machine.
 
 ### 7.1 Evidence in the deployed app
 
@@ -395,6 +403,7 @@ curl -s "$APP_URL/api/verify" | jq '.data.summary'
 
 # 3. Indexer
 curl -s -X POST "$APP_URL/api/indexer/run" -H "Authorization: Bearer $CRON_SECRET" | jq
+curl -s -X POST "$APP_URL/api/indexer/sync" | jq
 
 # 4. Evidence
 pnpm verify
@@ -433,6 +442,9 @@ fresh risk.
 | Next build fails on `window` | Wallet kit imported in a server component | `"use client"` + dynamic import |
 | DB connection refused on Vercel | Neon cold start / wrong sslmode | `?sslmode=require`, retry, check IP allowlist |
 | Cron 401 | `CRON_SECRET` mismatch | Re-set in Vercel and test with curl |
+| Vercel build: no Next.js version detected | Root Directory left at repo root | Set Root Directory to `dashboard` |
+| Vercel rejects cron schedule | Hobby rejects sub-daily cron | Use the checked-in daily schedule, or upgrade to Pro for `* * * * *` |
+| Verify takes too long | RPC slow/down | Verify now times out per attempt and returns fast; retry or check `/api/health` |
 | Balance 0 after transfer | Trustline missing/unauthorized | Create/authorize trustline |
 | Faucet failure | Friendbot rate limit | Wait or transfer XLM from another funded account |
 

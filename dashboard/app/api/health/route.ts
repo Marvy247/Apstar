@@ -13,11 +13,16 @@ export async function GET() {
   }
 
   let db = { ok: false, latencyMs: 0 }
-  if (hasDatabase()) db = await dbLatencyMs()
+  if (hasDatabase()) {
+    db = await Promise.race([
+      dbLatencyMs(),
+      new Promise<{ ok: boolean; latencyMs: number }>((resolve) => setTimeout(() => resolve({ ok: false, latencyMs: 3_000 }), 3_000)),
+    ])
+  }
 
   let rpc = { ok: false, ledger: 0, latencyMs: 0 }
   try {
-    const head = await rpcHead()
+    const head = await rpcHead(2, 2_500)
     rpc = { ok: true, ledger: head.ledger, latencyMs: head.latencyMs }
   } catch {
     rpc = { ok: false, ledger: 0, latencyMs: 0 }

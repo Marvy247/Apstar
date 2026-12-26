@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
+import { useDataSource } from '@/components/runtime-config'
 import { useWallet } from '@/components/wallet/wallet-provider'
 import { assembleDeskAction, assembleIssuerAction, type DeskAction, type IssuerAction } from '@/lib/chain/actions'
 import { initialTxState, runTransaction, txReducer, type TxState } from '@/lib/chain/tx'
@@ -93,7 +94,16 @@ function explorerLink(hash: string) {
 /** Invalidate every read model after a confirmed action (AP-043). */
 export function useInvalidateDesk() {
   const qc = useQueryClient()
+  const dataSource = useDataSource()
   return useCallback(async () => {
+    // Pull the new event into Postgres before refetching the read APIs.
+    if (dataSource === 'chain') {
+      try {
+        await fetch('/api/indexer/sync', { method: 'POST' })
+      } catch {
+        // The read model still refreshes on the next indexer tick.
+      }
+    }
     await Promise.all([
       qc.invalidateQueries({ queryKey: ['book'] }),
       qc.invalidateQueries({ queryKey: ['trades'] }),
@@ -101,7 +111,7 @@ export function useInvalidateDesk() {
       qc.invalidateQueries({ queryKey: ['stats'] }),
       qc.invalidateQueries({ queryKey: ['nav'] }),
     ])
-  }, [qc])
+  }, [qc, dataSource])
 }
 
 export interface ActionCallbacks {

@@ -12,6 +12,7 @@ import { SITE } from '@/lib/site'
 
 export const metadata: Metadata = { title: 'Verify' }
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 const commands = [
   { label: 'Re-check every evidence hash', cmd: 'pnpm verify' },

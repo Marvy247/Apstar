@@ -2,10 +2,14 @@ import type { Metadata, Viewport } from 'next'
 import { GeistSans } from 'geist/font/sans'
 import { GeistMono } from 'geist/font/mono'
 import { Toaster } from 'sonner'
+import { RuntimeConfigProvider } from '@/components/runtime-config'
 import { WalletProvider } from '@/components/wallet/wallet-provider'
 import { ApstarQueryProvider } from '@/hooks/use-apstar'
 import { assertConfig } from '@/lib/config'
+import { hasDatabase } from '@/lib/db'
 import './globals.css'
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 
 export const metadata: Metadata = {
   title: {
@@ -14,7 +18,7 @@ export const metadata: Metadata = {
   },
   description:
     'Apstar is a compliance-aware term repo desk for tokenized Treasuries on Stellar. Borrow stablecoins against the fund shares you already hold, keep the yield, and settle both legs atomically in about five seconds.',
-  metadataBase: new URL('https://apstar.vercel.app'),
+  metadataBase: new URL(siteUrl),
   openGraph: {
     type: 'website',
     title: 'Apstar — Finance the Treasuries you already hold',
@@ -38,6 +42,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   assertConfig()
+  const dataSource = hasDatabase() || process.env.NEXT_PUBLIC_DATA_SOURCE === 'chain' ? 'chain' : 'fixture'
   return (
     <html lang="en" className="dark">
       <body className={`${GeistSans.variable} ${GeistMono.variable} bg-canvas font-sans text-ink antialiased`}>
@@ -48,7 +53,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to content
         </a>
         <ApstarQueryProvider>
-          <WalletProvider>{children}</WalletProvider>
+          <WalletProvider>
+            <RuntimeConfigProvider dataSource={dataSource}>{children}</RuntimeConfigProvider>
+          </WalletProvider>
         </ApstarQueryProvider>
         <Toaster
           theme="dark"

@@ -1,5 +1,5 @@
 import { getIssuer } from '@/lib/data'
 export const dynamic = 'force-dynamic'
 export async function GET() {
-  return Response.json(getIssuer())
+  return Response.json(await getIssuer())
 }

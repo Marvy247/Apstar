@@ -29,7 +29,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with: { version: 10 }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
@@ -50,6 +49,7 @@ jobs:
       - name: no secrets in repo
         run: |
           ! git grep -nE 'S[A-Z2-7]{55}' -- . ':!pnpm-lock.yaml'
-          ! git grep -nE 'DATABASE_URL=postgres://[^ ]+@[^l]' -- . ':!.env.example'
+          # Docs contain placeholder URLs and the old working name; do not scan them or the research app.
+          ! git grep -nE 'DATABASE_URL=postgres://[^ ]+@[^l]' -- . ':!.env.example' ':!docs/**' ':!.github/**' ':!stellar-hackathon-project-research/**'
       - name: no Apogee leftovers
-        run: '! git grep -ni "apogee" -- . ":!README.md" ":!docs/README.md" ":!docs/00-product-vision.md" ":!docs/15-glossary-and-references.md"'
+        run: '! git grep -ni "apogee" -- . ":!README.md" ":!docs/**" ":!.github/**" ":!stellar-hackathon-project-research/**"'

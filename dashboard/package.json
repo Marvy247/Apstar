@@ -14,7 +14,7 @@
     "e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "indexer:once": "tsx scripts/indexer.ts"
+    "indexer:once": "NODE_OPTIONS='--conditions=react-server --dns-result-order=ipv4first' tsx scripts/indexer.ts"
   },
   "dependencies": {
     "@apstar/bindings-desk": "workspace:*",

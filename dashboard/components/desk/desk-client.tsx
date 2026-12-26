@@ -23,9 +23,9 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useDataSource } from '@/components/runtime-config'
 import { useWallet } from '@/components/wallet/wallet-provider'
 import { useDeskAction } from '@/hooks/use-apstar'
-import { SITE } from '@/lib/site'
 import { WalletDialog } from '@/components/wallet/wallet-dialog'
 import { accruedInterest, collateralRequired, collateralValue } from '@/lib/math'
 import { formatBps, formatDuration, formatNav, formatTimestamp, formatUnits, relativeTime } from '@/lib/format'
@@ -36,6 +36,7 @@ type TermFilter = 'all' | 'short' | 'week' | 'long'
 type SortKey = 'rate' | 'term' | 'size'
 
 export function DeskClient({ offers, stats, nav, now }: { offers: Offer[]; stats: Stats; nav: NavSnapshot; now: number }) {
+  const dataSource = useDataSource()
   const [term, setTerm] = useState<TermFilter>('all')
   const [sort, setSort] = useState<SortKey>('rate')
   const [postOpen, setPostOpen] = useState(false)
@@ -77,7 +78,7 @@ export function DeskClient({ offers, stats, nav, now }: { offers: Offer[]; stats
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <DemoBadge />
           <span className="text-[10px] text-faint">
-            {SITE.dataSource === 'chain'
+            {dataSource === 'chain'
               ? 'Live chain state from the indexer — refresh after a transaction.'
               : 'Fixture data from the protocol spec — not a chain claim.'}
           </span>
@@ -164,7 +165,7 @@ export function DeskClient({ offers, stats, nav, now }: { offers: Offer[]; stats
             </div>
             <p className="num text-right text-[12px] text-muted lg:text-left">{formatDuration(offer.termSecs)}</p>
             <p className="num text-right text-[12px] text-muted lg:text-left">{formatBps(offer.haircutBps)}</p>
-            <p className="num text-right text-[12px] text-muted lg:text-left">0.9700</p>
+            <p className="num text-right text-[12px] text-muted lg:text-left">{formatNav(nav.price)}</p>
             <p className="text-right text-[11px] text-faint lg:text-left">{formatTimestamp(offer.expiryTs, { hour: undefined, minute: undefined })}</p>
             <div className="col-span-2 flex justify-end lg:col-span-1">
               <Button size="sm" className="h-8 px-3 text-[11px]" onClick={() => setSelected(offer)}>
@@ -330,7 +331,7 @@ function OpenRepoDialog({ offer, nav, onClose }: { offer: Offer | null; nav: Nav
 
           <div className="space-y-2 rounded-xl border border-line bg-surface-2/40 p-4">
             <Row label="Collateral required" value={<><Amount value={collateral} symbol="TBILL" /><span className="ml-1 text-faint">≈</span></>} />
-            <Row label="Collateral value (NAV 0.97)" value={<Amount value={value} symbol="TUSDC" />} />
+            <Row label={`Collateral value (NAV ${formatNav(nav.price)})`} value={<Amount value={value} symbol="TUSDC" />} />
             <Row label="Interest at maturity" value={<Amount value={interest} symbol="TUSDC" />} />
             <Row label="Desk fee (10% of interest)" value={<Amount value={fee} symbol="TUSDC" />} muted />
             <div className="my-1 h-px bg-line" />

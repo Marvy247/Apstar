@@ -119,7 +119,8 @@ export async function getStats() {
       volumeTotal: sql<string>`(select coalesce(sum(${trades.principal}), 0)::text from ${trades})`,
       interestPaid: sql<string>`(select coalesce(sum(${trades.interestPaid}), 0)::text from ${trades})`,
       feesPaid: sql<string>`(select coalesce(sum(${trades.feePaid}), 0)::text from ${trades})`,
-      avgRateBps: sql<number>`coalesce((select round(avg(${trades.rateBps}))::int from ${trades} where ${trades.status} in ('Open','MarginCalled')), 0)`,
+      // Principal-weighted average rate of open trades (the UI labels it “Weighted rate”).
+      avgRateBps: sql<number>`coalesce((select round(sum(${trades.rateBps}::numeric * ${trades.principal}::numeric) / nullif(sum(${trades.principal}::numeric), 0))::int from ${trades} where ${trades.status} in ('Open','MarginCalled')), 0)`,
     })
     .from(sql`(select 1) as _one`)
   return row

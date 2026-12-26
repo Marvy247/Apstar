@@ -238,7 +238,7 @@ strip = "symbols"
 | --- | --- | --- |
 | Web + API | Vercel | Node runtime for route handlers; edge not used for chain calls |
 | Database | Neon (free tier) | `DATABASE_URL` with `sslmode=require` |
-| Indexer tick | Vercel Cron (`/api/indexer/run`) every minute + GitHub Actions fallback | Idempotent, protected by `CRON_SECRET` |
+| Indexer tick | Vercel Cron (`/api/indexer/run`) daily on Hobby (`* * * * *` on Pro), plus `POST /api/indexer/sync` after wallet actions + GitHub Actions fallback | Idempotent; cron protected by `CRON_SECRET`, sync rate-limited |
 | RPC | `https://soroban-testnet.stellar.org` | Fallback list in config; request timeout 10s |
 | Horizon (classic ops / issuer flags) | `https://horizon-testnet.stellar.org` | For `setOptions` flag txs and balances |
 | Explorer links | `https://stellar.expert/explorer/testnet/tx/{hash}` | Used everywhere a hash appears |

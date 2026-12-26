@@ -242,7 +242,8 @@ Rules:
 - **Gap detection:** on startup, compare `indexer_state.last_ledger` with `getLatestLedger()`; if the gap exceeds the
   RPC's event retention, log a warning and trigger a full backfill from `INDEXER_START_LEDGER`.
 - **One transaction per batch** so the cursor never advances past unpersisted events.
-- **Bounded work:** at most 10 RPC pages and 50 canonical reads per invocation; the cron runs every minute.
+- **Bounded work:** at most 10 RPC pages and 50 canonical reads per invocation; the scheduled cron runs daily on
+  Vercel Hobby and the browser calls `POST /api/indexer/sync` (2 pages, rate-limited) after a wallet action.
 - **No signing:** canonical reads use `simulateTransaction` with a public-only source account (`INDEXER_SOURCE`) and a
   dummy fee. Simulation needs the account to exist; fund it once with 1 XLM.
 - **Errors** are caught per page, written to `indexer_state.last_error`, and surfaced in `/api/health`.
@@ -297,7 +298,8 @@ export async function readTrade(tradeId: bigint): Promise<TradeRow | null> {
 
 | Trigger | Schedule | Auth |
 | --- | --- | --- |
-| Vercel Cron `GET /api/indexer/run` (configured in `vercel.json`) | every minute | Vercel sends `Authorization: Bearer $CRON_SECRET` |
+| Vercel Cron `GET /api/indexer/run` (configured in `dashboard/vercel.json`) | daily on Hobby (`0 0 * * *`); `* * * * *` on Pro | Vercel sends `Authorization: Bearer $CRON_SECRET` |
+| Browser sync `POST /api/indexer/sync` | after a confirmed wallet action | rate-limited per IP + advisory lock |
 | GitHub Actions fallback | every 10 minutes | `curl -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"` |
 | Manual | as needed | same |
 
@@ -504,10 +506,10 @@ or `202 { skipped: true }`.
 
 | Task | Command |
 | --- | --- |
-| Generate migration | `pnpm --filter web drizzle-kit generate` |
-| Apply migrations | `pnpm --filter web drizzle-kit migrate` |
-| Run indexer locally (loop) | `pnpm --filter web indexer:watch` |
-| One indexer tick | `pnpm --filter web indexer:once` |
+| Generate migration | `pnpm --filter @apstar/web db:generate` |
+| Apply migrations | `pnpm db:migrate` |
+| Run indexer locally (loop) | re-run `pnpm indexer:once` (each tick is bounded) |
+| One indexer tick | `pnpm indexer:once` |
 | Verify evidence CLI | `pnpm verify` (runs `scripts/verify-evidence.ts`) |
 | Inspect cursor | `psql $DATABASE_URL -c "select * from indexer_state"` |
 | Reset read model | truncate tables, set `last_ledger = INDEXER_START_LEDGER-1`, run indexer |

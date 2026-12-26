@@ -61,7 +61,8 @@ permissioned ledgers.
    network constants and the manifest loader.
 5. **`packages/bindings/{desk,oracle,tbill,tusc}`** — generated TypeScript bindings for the live contracts.
 6. **Backend inside `dashboard/`** — Drizzle + Postgres read model, event indexer, `/api/book`, `/api/trades`,
-   `/api/trades/[id]`, `/api/nav`, `/api/stats`, `/api/verify`, `/api/health` and the secured `/api/indexer/run`.
+   `/api/trades/[id]`, `/api/nav`, `/api/stats`, `/api/issuer`, `/api/verify`, `/api/health`, the secured
+   `/api/indexer/run` and the rate-limited `/api/indexer/sync`.
 7. **Scripts and evidence** — testnet bootstrap/deploy, evidence verification (`pnpm verify`), screenshots in
    `evidence/screens/`.
 
@@ -151,7 +152,7 @@ transient RPC failures; it never records a hash it did not observe.
 | `/transparency` | NAV history, sources, deployment facts |
 | `/verify` | Live on-chain verification: contracts, evidence hashes, re-check, reproduce commands |
 
-`/verify` always reads live RPC and evidence. The other pages show fixture data unless switched to live queries.
+`/verify` always reads live RPC and evidence. In chain mode (`DATABASE_URL` set or `NEXT_PUBLIC_DATA_SOURCE=chain`), the other pages read Postgres + live contract reads; without those vars the app stays in fixture mode with a visible banner.
 
 ---
 
@@ -215,8 +216,8 @@ Deadline: **2026-12-29 20:00 UTC** (submit by 17:00 UTC). Build window: Dec 25 �
   (the transparency page shows the production feed as unavailable until configured).
 - No retail offering, no custody of user keys, no legal wrapper. Compliance is enforced by the asset issuer's
   controls, not by the desk.
-- The UI pages currently read fixture data; the live read APIs, indexer and verify page are real. Real wallet
-  signing is coded but not yet verified with a browser wallet.
+- The UI pages read live Postgres + chain data when deployed in chain mode; the local default without env is
+  fixture mode. Real wallet signing is coded but not yet verified with a browser wallet.
 
 ---
 
