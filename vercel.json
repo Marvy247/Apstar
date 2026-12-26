@@ -1,0 +1,5 @@
+{
+  "buildCommand": "pnpm --filter @apstar/web build",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "crons": [{ "path": "/api/indexer/run", "schedule": "* * * * *" }]
+}

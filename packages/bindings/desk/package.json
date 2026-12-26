@@ -1,0 +1,17 @@
+{
+  "version": "0.1.0",
+  "name": "@apstar/bindings-desk",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "typings": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "buffer": "6.0.3"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
