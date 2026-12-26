@@ -677,7 +677,7 @@ Steps:
 
 **Done when:** `/api/verify` reports 100% success on the real deployment and fails correctly on a tampered fixture.
 
-**Status:** ✅ 2026-12-26 · 0cfd22b — `lib/verify.ts` + `/api/verify` + `pnpm verify` re-read every tx and wasm hash: 26/26 transactions SUCCESS, 2/2 contracts match. Vitest covers failed/error/invalid hashes as red.
+**Status:** ✅ 2026-12-26 · 9285283 — `lib/verify.ts` + `/api/verify` + `pnpm verify` re-read every tx and wasm hash: 63/63 transactions SUCCESS, 2/2 contracts match (26/26 at 0cfd22b). Vitest covers failed/error/invalid hashes as red.
 
 
 ---
@@ -902,7 +902,7 @@ reproduce commands, test/CI badges, limitations; copy buttons; red failures.
 
 **Done when:** every demo hash appears and all rows are green; a tampered fixture shows red.
 
-**Status:** ✅ 2026-12-26 · 0cfd22b — `/verify` renders live `/api/verify` results: 26/26 evidence rows and 2/2 contract wasm matches green, with contract cards, copy buttons, re-check button and reproduce commands.
+**Status:** ✅ 2026-12-26 · 9285283 — `/verify` renders live `/api/verify` results: 63/63 evidence rows and 2/2 contract wasm matches green, with contract cards, copy buttons, re-check button and reproduce commands.
 
 
 ---
@@ -952,7 +952,7 @@ Steps:
 
 **Done when:** the script completes on a fresh deployment and `pnpm verify` passes every hash.
 
-**Status:** [ ] 2026-12-26 · 0cfd22b — not implemented. The full lifecycle `run-demo.sh` (including the hold scene) and its balance assertions still need to be written and run against a fresh deployment.
+**Status:** ✅ 2026-12-26 · 9285283 — `scripts/run-demo.sh` (Node + generated bindings) runs the live lifecycle with balance/state assertions: full flow (NAV par → offer → atomic open → NAV 0.97 → margin call at 9,892 bps → top-up → close), 60 s default scene, and hold scene (open → deauthorize borrower → close creates hold → re-authorize → release). `pnpm verify` confirms all 63 tracked transactions and 2/2 wasm hashes. Transient RPC failures are retried during reads/simulation only; hashes are recorded only after send. Run full `--with-defaults` once more before the final video for a single combined log.
 
 
 ---
@@ -973,7 +973,7 @@ Steps:
 **Done when:** the live app loads, `/api/health` is green, `/api/verify` is 100% green, and the cron has run at least
 once.
 
-**Status:** [~] 2026-12-26 · 0cfd22b — `vercel.json` (cron), `pnpm publish:evidence`, CSP/security headers and file tracing are in place. A real Vercel + Neon deployment needs accounts and secrets, so it is not live yet.
+**Status:** [~] 2026-12-26 · 9285283 — root `vercel.json`, `pnpm publish:evidence`, CSP/security headers and file tracing are in place. Live pages read Postgres + chain when `NEXT_PUBLIC_DATA_SOURCE=chain` and the four IDs plus `DATABASE_URL` are set; docs/10 §7 lists every Vercel env key. A real Vercel + Neon deployment needs accounts and secrets, so it is not live yet.
 
 
 ---

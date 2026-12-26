@@ -1,6 +1,6 @@
 # 16 · Implementation status
 
-**Updated:** 2026-12-26 · **Branch:** `main` · **Last code commit:** `0cfd22b`
+**Updated:** 2026-12-26 · **Branch:** `main` · **Last code commit:** `9285283`
 
 This file records what is actually built, what is simulated, and where the chain plugs in.
 
@@ -19,19 +19,21 @@ This file records what is actually built, what is simulated, and where the chain
 | Trade detail | ✅ metrics, NAV chart, terms, timeline, holds, action panel | `/trades/[id]` |
 | Issuer console | ✅ flags, authorization table, NAV publish, holds | `/issuer` |
 | Transparency | ✅ NAV history, sources, deployment facts | `/transparency` |
-| Verify | ✅ live RPC check of 26 hashes and 2 wasm hashes | `/verify` |
+| Verify | ✅ live RPC check of 63 hashes and 2 wasm hashes | `/verify` |
 | Wallet UI | ✅ connect, demo session, network + role display, `signTransaction` | `components/wallet` |
 | Transaction pipeline | [~] state machine, error map, action builders, hooks; no browser-wallet QA yet | `lib/chain/tx.ts`, `lib/chain/actions.ts` |
 | Contracts | ✅ compile, lint, build wasm | `contracts/` |
 | Contract tests | ✅ 68 pass (50 desk + 18 oracle) | `contracts/*/src/test.rs` |
 | Testnet assets | ✅ TBILL (flags 11) + TUSDC (flags 0) SACs live | `scripts/issue-assets.ts` |
-| Testnet contracts | ✅ oracle + desk live; NAV 1.0000, first atomic open (trade #1) | `deployments/testnet.json` |
-| Indexer + Postgres | ✅ Drizzle schema, migration, live index run (7 events), idempotent second run | `dashboard/lib/db`, `dashboard/lib/chain/indexer.ts` |
-| Read APIs | [~] DB + live quote for trades; `/api/book` has no open row until a new offer is posted | `/api/*` |
-| Verify / health | ✅ verify 26/26 + 2/2; health logic in place (RPC is intermittent from the build machine) | `/api/verify`, `/api/health` |
+| Testnet contracts | ✅ oracle + desk live; full demo lifecycle, default and hold scenes indexed (9 offers, 7 trades) | `deployments/testnet.json` |
+| Indexer + Postgres | ✅ Drizzle schema, migration, live index run (39 events, 9 offers, 7 trades), idempotent second run | `dashboard/lib/db`, `dashboard/lib/chain/indexer.ts` |
+| Read APIs | ✅ DB + live quote for trades; `/api/book` lists open offers #2 and #7; `/api/health` green locally | `/api/*` |
+| Verify / health | ✅ verify 63/63 + 2/2; `/api/health` returned ok with DB and RPC green locally (RPC is intermittent from the build machine) | `/api/verify`, `/api/health` |
 | Tests | ✅ 88 Vitest tests (63 packages + 25 web), 8 Playwright smoke tests | `pnpm test`, `pnpm e2e` |
-| Demo lifecycle script | [ ] `run-demo.sh` not written | AP-054 |
-| Live deployment | [ ] Vercel + Neon, CI on GitHub, video, BUIDL need external accounts | AP-055…AP-064 |
+| Demo lifecycle script | ✅ `run-demo.sh` full flow, `--offer-only`, `--with-defaults` default scene, `--hold-only` hold scene; assertions and evidence verified | AP-054 |
+| Pages in live mode | ✅ `/`, `/desk`, `/blotter`, `/trades/[id]`, `/issuer`, `/transparency`, `/verify` read Postgres + chain when `DATABASE_URL` or `NEXT_PUBLIC_DATA_SOURCE=chain` is set | `dashboard/lib/live-data.ts`, `dashboard/lib/data.ts` |
+| Wallet QA | [~] signing pipeline has unit tests; no real browser-wallet run yet | `components/wallet`, `lib/chain/tx.ts` |
+| Live deployment | [ ] Vercel + Neon, CI on GitHub, video, BUIDL need external accounts; env checklist in docs/10 §7 | AP-055…AP-064 |
 
 The contracts are implemented to the frozen ABI in docs 03/04 (29 desk entrypoints, 34 desk error codes,
 SEP-40 oracle, typed events, `I256` math, two-hold compliance path).
@@ -45,7 +47,7 @@ stellar contract build                     # apstar_desk.wasm, apstar_oracle.was
 Live testnet deployment (2026-12-26): oracle `CBZ5X6LDTW7B25MSITGWTNRQRPJX4MCBK2B7LSTM7NEY7TGZVNB6UEPW`, desk
 `CAS3GP3O4V6GO5PX33HKMIA65XETAXTTHPKXVS2IHVHXSWWO7MJYL4NO`, TBILL SAC `CDH5EF7AG4EB2GSDF7KWXAN6Y4WC755PRJJZ2REYVY2MNXHYXECMXN45`,
 TUSDC SAC `CBNGH7APHBJHYG7J7SAO5QLOVYBLF6NDZZ5YRYERDWZX4ORFVPX6O7UY`. `pnpm verify:setup` passes; `pnpm verify`
-passes 26/26 transactions and 2/2 wasm hashes.
+passes 63/63 transactions and 2/2 wasm hashes.
 
 ---
 
@@ -61,10 +63,13 @@ passes 26/26 transactions and 2/2 wasm hashes.
 
 ## 3. Data sources
 
-- **Fixture mode (default on the pages):** `dashboard/lib/fixtures.ts` + `lib/data.ts` provide the spec worked
-  example. The UI shows a “Demo data” banner.
-- **Live API mode:** with `DATABASE_URL` set, `/api/*` reads Postgres and live contract quotes. `pnpm db:migrate`,
-  `pnpm seed-parties` and `pnpm indexer:once` (with `NODE_OPTIONS='--conditions=react-server'`) populate it.
+- **Fixture mode:** `dashboard/lib/fixtures.ts` + `lib/data.ts` provide the spec worked example when no database or
+  chain flag is set. The UI shows a “Demo data” banner.
+- **Live mode:** pages and `/api/*` read Postgres and live contract reads when `DATABASE_URL` is set or
+  `NEXT_PUBLIC_DATA_SOURCE=chain`. `pnpm db:migrate`, `pnpm seed-parties` and `pnpm indexer:once` (with
+  `NODE_OPTIONS='--conditions=react-server'`) populate the database. A chain-mode build needs
+  `NEXT_PUBLIC_NETWORK=testnet` and the four `NEXT_PUBLIC_*_ID/SAC` values; `dashboard/lib/live-data.ts` shapes the
+  rows into the UI types.
 - **Verify:** always live — reads `evidence/evidence.json`, calls RPC `getTransaction` for every hash and compares
   on-chain wasm hashes with the manifest.
 - **Wallet actions:** demo sessions stay simulated. Wallet sessions use `lib/chain/tx.ts` and the generated
@@ -77,13 +82,16 @@ All amounts are strings in token base units at the API boundary and `bigint` ins
 
 ## 4. Known gaps
 
-1. Pages do not yet read from the React Query hooks/APIs; they render fixture data. The live `/verify` page and
-   `/api/*` endpoints are real.
-2. `/api/book` returns an empty list on the current chain state because offer #1 is filled. Post an open offer to
-   see a row.
-3. `scripts/run-demo.sh` (full lifecycle with holds and assertions) is not written.
-4. Vercel/Neon deployment, GitHub CI run, final screenshots and demo video are pending external accounts.
-5. The testnet RPC occasionally times out from the build machine; API reads retry up to 5 times.
+1. Wallet signing (post offer, open, margin call, top up, close, issuer actions) has unit tests but no real
+   browser-wallet QA yet; use the demo session or the scripted `run-demo.sh` for chain actions until then.
+2. Vercel/Neon deployment, GitHub CI run, final recorded video and BUIDL submission are pending user accounts/secrets.
+   The Vercel environment checklist and root `vercel.json` are ready in docs/10 §7.
+3. The testnet RPC from the local build machine intermittently returns `fetch failed` / `Account not found` before a
+   connection warms up. Chain reads retry up to 12 times and the demo script up to 20 times; the pages and APIs retry
+   too, but local scripts can be slow. Vercel's network should be more reliable.
+4. The `scripts/run-demo.sh --with-defaults` run was split across passing runs (core flow + default scene passed, then
+   the hold scene was fixed to open before deauthorizing and passed with `--hold-only`). All 63 hashes verify; a single
+   combined run from a fresh shell is still worth doing before the final video.
 
 ---
 
@@ -96,5 +104,8 @@ pnpm e2e                 # Playwright smoke tests (uses local Chrome or CI Chrom
 pnpm verify              # evidence + wasm check against RPC
 pnpm publish:evidence    # copy evidence + manifest into dashboard/ for builds
 pnpm bindings:smoke      # generated bindings against live contracts
+./scripts/run-demo.sh    # full live lifecycle; appends evidence then verifies
+./scripts/run-demo.sh --offer-only     # seed one open offer
+./scripts/run-demo.sh --with-defaults  # include default and hold scenes
 NODE_OPTIONS='--conditions=react-server' pnpm indexer:once
 ```

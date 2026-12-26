@@ -23,7 +23,7 @@ decide who may hold the collateral, so regulated fund tokens can be financed wit
 | TUSDC SAC | `CBNGH7APHBJHYG7J7SAO5QLOVYBLF6NDZZ5YRYERDWZX4ORFVPX6O7UY` |
 | Desk wasm hash | `5483a97b93f1ecc04be67c408db0442952b9a2b5a5add4046973fb637a1d292c` |
 | Oracle wasm hash | `ea244ca0c4a46dc12d048dfb93168f9e5a84fb85c556011dfde285564095c2e7` |
-| Evidence | 26/26 transactions SUCCESS, 2/2 wasm hashes match (`pnpm verify`) |
+| Evidence | 63/63 transactions SUCCESS, 2/2 wasm hashes match (`pnpm verify`) |
 | Web app | not deployed yet — see “Remaining work” |
 
 The first live atomic open (trade #1: 102,000 TBILL in, 100,000 TUSDC out) is `1f3f12…ac11`, with
@@ -77,10 +77,10 @@ permissioned ledgers.
 | Frontend in `dashboard/` (all seven routes) | ✅ built and Playwright smoke-tested in fixture mode |
 | DB schema, migration, indexer, label seed | ✅ tested against local Postgres and live testnet events |
 | Read APIs, verify, health, indexer route | ✅ implemented; DB/verify/indexer routes checked live, health depends on RPC uptime |
-| Verify page | ✅ live 26/26 evidence + 2/2 wasm |
+| Verify page | ✅ live 63/63 evidence + 2/2 wasm |
 | Wallet signing pipeline | [~] code + unit tests present; not tested with a browser wallet |
-| Pages reading live APIs | [ ] pages still render fixture data; APIs and hooks are live-ready |
-| Full `run-demo.sh` lifecycle script | [ ] not written yet |
+| Pages reading live APIs | ✅ pages read Postgres + chain when `DATABASE_URL` or `NEXT_PUBLIC_DATA_SOURCE=chain` is set; fixture mode stays the default without env |
+| Full `run-demo.sh` lifecycle script | ✅ full flow, default scene and hold scene run on testnet; hashes in `evidence/evidence.json` |
 | Vercel + Neon deployment, CI on GitHub, demo video, BUIDL | [ ] need external accounts/secrets |
 
 What is actually built versus simulated is tracked in
@@ -111,14 +111,35 @@ export DATABASE_URL='postgres://apstar:apstar@localhost:55432/apstar'
 pnpm db:migrate
 pnpm seed-parties
 NODE_OPTIONS='--conditions=react-server' pnpm indexer:once   # indexes live testnet events
-pnpm --filter @apstar/web start                               # /api/* now reads Postgres + RPC
+
+# chain-mode build (Vercel uses the same env names); use values from deployments/testnet.json
+export NEXT_PUBLIC_DATA_SOURCE=chain NEXT_PUBLIC_NETWORK=testnet
+export NEXT_PUBLIC_DESK_ID=<contracts.desk.id>
+export NEXT_PUBLIC_ORACLE_ID=<contracts.oracle.id>
+export NEXT_PUBLIC_TBILL_SAC=<assets.TBILL.sac>
+export NEXT_PUBLIC_TUSDC_SAC=<assets.TUSDC.sac>
+pnpm build                                                    # prebuild copies evidence + manifest into dashboard/
+pnpm --filter @apstar/web start                               # pages and /api/* read Postgres + RPC
 pnpm verify                                                   # re-checks every evidence hash and wasm hash
 curl -s localhost:3000/api/health | jq
-curl -s localhost:3000/api/trades/1 | jq '.data.trade.status'
+curl -s localhost:3000/api/trades/1 | jq '.data.quote.ratioBps'
 ```
 
 Set `CRON_SECRET` to enable `POST /api/indexer/run` with `Authorization: Bearer $CRON_SECRET`.
-`pnpm publish:evidence` copies the manifest and evidence into `dashboard/` for a Vercel build.
+`pnpm publish:evidence` copies the manifest and evidence into `dashboard/` for a Vercel build; `pnpm build` also runs it as a prebuild step.
+
+### Live demo lifecycle
+
+```bash
+./scripts/run-demo.sh                  # offer, open, NAV shock, margin call, top-up, close (then pnpm verify)
+./scripts/run-demo.sh --offer-only     # post one open offer for the desk screen
+./scripts/run-demo.sh --with-defaults  # also run the 60 s default scene and compliance-hold scene (waits ~2.5 min)
+./scripts/run-demo.sh --hold-only      # replay only open -> deauthorize -> close -> hold -> release
+```
+
+The script uses the local demo keys from `.env.local`, checks balances and status after every step, and appends
+hashes with stable keys to `evidence/evidence.json`. It sets `NODE_OPTIONS=--dns-result-order=ipv4first` and retries
+transient RPC failures; it never records a hash it did not observe.
 
 | Route | What it shows |
 | --- | --- |

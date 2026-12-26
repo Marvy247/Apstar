@@ -304,20 +304,40 @@ pnpm --filter web indexer:backfill         # loops until lag < 5 ledgers or 10 m
 
 ## 7. Web app deployment (Vercel)
 
-1. Import the GitHub repo; set **Root Directory** to `dashboard` (or use the root with a monorepo build).
-2. Build command `pnpm build`, install `pnpm install --frozen-lockfile`, Node 22.
-3. Environment variables: all `NEXT_PUBLIC_*` from the manifest, plus `DATABASE_URL`, `CRON_SECRET`,
-   `INDEXER_START_LEDGER`, `INDEXER_SOURCE`, `REDSTONE_MAINNET_FEED` (optional).
-4. Add `vercel.json`:
+1. Import the GitHub repo. Use the repository root: the checked-in `vercel.json` sets
+   `installCommand: pnpm install --frozen-lockfile` and `buildCommand: pnpm --filter @apstar/web build`.
+   If you set Root Directory to `dashboard` instead, use `pnpm install` from the repo root for the pnpm workspace.
+2. Node 22. The build runs `scripts/publish-evidence.ts` as the `dashboard` prebuild step; it copies the manifest and
+   `evidence/evidence.json` into `dashboard/`.
+3. Environment variables (Production and Preview):
+   - `NEXT_PUBLIC_DATA_SOURCE=chain`
+   - `NEXT_PUBLIC_NETWORK=testnet`
+   - `NEXT_PUBLIC_DESK_ID`, `NEXT_PUBLIC_ORACLE_ID`, `NEXT_PUBLIC_TBILL_SAC`, `NEXT_PUBLIC_TUSDC_SAC`
+   - `NEXT_PUBLIC_TBILL_CODE=TBILL`, `NEXT_PUBLIC_TUSDC_CODE=TUSDC`, `NEXT_PUBLIC_ISSUER_ADDRESS`
+   - `NEXT_PUBLIC_SITE_URL=https://<your-domain>`
+   - `DATABASE_URL` (Neon Postgres), `CRON_SECRET`
+   - Optional: `INDEXER_START_LEDGER` (use `deployLedger - 1`), `INDEXER_SOURCE`, `REDSTONE_MAINNET_FEED`
+   - Set all four contract IDs even though `deployments/testnet.json` is copied: the root layout validates them at
+     build time in chain mode.
+4. Keep `vercel.json` at the repository root (already committed):
 
 ```json
 {
+  "buildCommand": "pnpm --filter @apstar/web build",
+  "installCommand": "pnpm install --frozen-lockfile",
   "crons": [{ "path": "/api/indexer/run", "schedule": "* * * * *" }]
 }
 ```
 
-5. Deploy, then hit `/api/health` and `/api/verify` on the live URL. Both must be green.
-6. Add the production domain to the README and BUIDL.
+5. Before the first deploy, run `pnpm db:migrate` against the Neon URL, then run one indexer tick with
+   `NODE_OPTIONS='--conditions=react-server' pnpm indexer:once` (or wait for the cron).
+6. Deploy, then hit `/api/health`, `/api/verify`, `/api/book` and `/` on the live URL. Health must be green, verify must
+   report 63/63 transactions and 2/2 wasm matches, and the desk must show the open offer rows.
+7. Add the production domain to the README and BUIDL.
+
+Troubleshooting: if Vercel build fails with `Apstar configuration error`, one of the four `NEXT_PUBLIC_*_ID/SAC`
+variables is missing. If RPC reads time out from your machine, the code retries; Vercel's network normally has lower
+latency than the local build machine.
 
 ### 7.1 Evidence in the deployed app
 
@@ -330,10 +350,15 @@ state; the imported file only supplies the list of hashes.
 ## 8. Evidence generation
 
 ```bash
-./scripts/run-demo.sh          # full lifecycle; appends transactions to evidence/evidence.json
+./scripts/run-demo.sh                  # full lifecycle; appends transactions to evidence/evidence.json
+./scripts/run-demo.sh --with-defaults  # + 60 s default scene and compliance-hold scene (waits ~2.5 min)
+./scripts/run-demo.sh --offer-only     # post one open offer for the desk screen
 pnpm tsx scripts/publish-evidence.ts
-pnpm verify                    # exits 0 iff every hash is SUCCESS and wasm hashes match
+pnpm verify                            # exits 0 iff every hash is SUCCESS and wasm hashes match
 ```
+
+Current testnet evidence: 63/63 transactions SUCCESS and 2/2 wasm hashes match. Re-run `pnpm publish:evidence`
+after adding evidence and redeploy so the static verify page has the new list.
 
 `evidence/evidence.json`:
 
