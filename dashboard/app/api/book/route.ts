@@ -61,7 +61,10 @@ export async function GET(request: Request) {
       getParties(),
       getIndexerState(),
     ])
-    const filtered = collateral || cash ? rows.filter(rowMatches) : rows
+    const nowSecs = Math.floor(Date.now() / 1000)
+    const filtered = rows
+      .filter((row) => Number(row.expiryTs) > nowSecs)
+      .filter((row) => (collateral || cash ? rowMatches(row) : true))
     const page = filtered.slice(0, limit)
     const nextCursor = filtered.length > limit ? page[page.length - 1]?.offerId.toString() ?? null : null
     const labels = new Map(parties.map((p) => [p.address, p.label]))

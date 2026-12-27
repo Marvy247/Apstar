@@ -112,7 +112,7 @@ export async function getLatestNav(asset: string): Promise<NavPriceRow | null> {
 export async function getStats() {
   const [row] = await db()
     .select({
-      offersOpen: sql<number>`(select count(*)::int from ${offers} where ${offers.status} = 'Open')`,
+      offersOpen: sql<number>`(select count(*)::int from ${offers} where ${offers.status} = 'Open' and ${offers.expiryTs} > extract(epoch from now())::bigint)`,
       tradesOpen: sql<number>`(select count(*)::int from ${trades} where ${trades.status} in ('Open','MarginCalled'))`,
       principalOpen: sql<string>`(select coalesce(sum(${trades.principal}), 0)::text from ${trades} where ${trades.status} in ('Open','MarginCalled'))`,
       collateralOpen: sql<string>`(select coalesce(sum(${trades.collateralAmount}), 0)::text from ${trades} where ${trades.status} in ('Open','MarginCalled'))`,

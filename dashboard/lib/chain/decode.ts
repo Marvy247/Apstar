@@ -47,7 +47,8 @@ export interface RawEventLike {
   txHash?: string
   ledger?: number
   ledgerClosedAt?: string
-  contractId?: string
+  // The SDK exposes a Contract object here, not a plain string.
+  contractId?: string | { toString(): string }
   topic?: xdr.ScVal[]
   value?: xdr.ScVal
   id?: string
@@ -76,12 +77,15 @@ export function decodeEvent(event: RawEventLike, index: number): DecodedEvent | 
   const eventName = isDeskEventName(kind) ? kind : null
   const parsed = eventName ? parseEventPayload(eventName, payload) : null
   const ts = event.ledgerClosedAt ? Math.floor(new Date(event.ledgerClosedAt).getTime() / 1000) : 0
+  const rawContractId = event.contractId
+  const contractId =
+    typeof rawContractId === 'string' ? rawContractId : rawContractId ? String(rawContractId) : ''
   return {
     txHash: event.txHash ?? '',
     eventIndex: index,
     ledger: Number(event.ledger ?? 0),
     ts,
-    contractId: event.contractId ?? '',
+    contractId,
     kind,
     payload: (parsed as Record<string, unknown> | null) ?? payload,
     valid: parsed !== null,

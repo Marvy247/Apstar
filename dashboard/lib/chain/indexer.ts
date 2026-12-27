@@ -223,7 +223,18 @@ export async function runIndexer(opts: { maxPages?: number } = {}): Promise<Inde
               txHash: event.txHash,
               ledger: event.ledger,
             })
-            .onConflictDoNothing({ target: [navPrices.asset, navPrices.ts] })
+            .onConflictDoUpdate({
+              // The oracle can publish several prices with the same timestamp;
+              // the newest event (highest ledger) wins so history matches lastprice().
+              target: [navPrices.asset, navPrices.ts],
+              set: {
+                price: String(event.payload.price),
+                navDecimals: manifest.feeds.demo.decimals,
+                source: String(event.payload.source ?? 'demo'),
+                txHash: event.txHash,
+                ledger: event.ledger,
+              },
+            })
         }
       }
 
