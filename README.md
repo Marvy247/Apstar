@@ -12,7 +12,7 @@ decide who may hold the collateral, so regulated fund tokens can be financed wit
 
 ---
 
-## Live testnet deployment (2026-12-26)
+## Live testnet deployment (2026-12-27)
 
 | Item | Value |
 | --- | --- |
@@ -24,7 +24,10 @@ decide who may hold the collateral, so regulated fund tokens can be financed wit
 | Desk wasm hash | `5483a97b93f1ecc04be67c408db0442952b9a2b5a5add4046973fb637a1d292c` |
 | Oracle wasm hash | `ea244ca0c4a46dc12d048dfb93168f9e5a84fb85c556011dfde285564095c2e7` |
 | Evidence | 63/63 transactions SUCCESS, 2/2 wasm hashes match (`pnpm verify`) |
-| Web app | not deployed yet — see “Remaining work” |
+| Web app | https://apstar.vercel.app — Vercel, Root Directory `dashboard` |
+| Database | Render Postgres (Frankfurt), migrated and seeded |
+| CI | GitHub Actions green in all three jobs: contracts, web (typecheck, lint, 88 tests, build, Playwright), guardrails (run 52042213946) |
+| Health | `ok` = DB up and RPC up and no indexer error; `indexer.fresh` reports lag <= 100 (the Hobby cron is daily) |
 
 The first live atomic open (trade #1: 102,000 TBILL in, 100,000 TUSDC out) is `1f3f12…ac11`, with
 `post_offer` `d6a18f…84ed`. Full hashes: `evidence/evidence.json` and `deployments/testnet.json`.
@@ -77,12 +80,15 @@ permissioned ledgers.
 | Shared/config packages + Vitest (63 tests) | ✅ pass |
 | Frontend in `dashboard/` (all seven routes) | ✅ built and Playwright smoke-tested in fixture mode |
 | DB schema, migration, indexer, label seed | ✅ tested against local Postgres and live testnet events |
-| Read APIs, verify, health, indexer route | ✅ implemented; DB/verify/indexer routes checked live, health depends on RPC uptime |
+| Read APIs, verify, health, indexer route | ✅ live on the deployment; `/api/verify` 63/63 + 2/2; `/api/health` is 200 when DB and RPC are up and the indexer has no error (`indexer.fresh` shows lag <= 100) |
 | Verify page | ✅ live 63/63 evidence + 2/2 wasm |
 | Wallet signing pipeline | [~] code + unit tests present; not tested with a browser wallet |
 | Pages reading live APIs | ✅ pages read Postgres + chain when `DATABASE_URL` or `NEXT_PUBLIC_DATA_SOURCE=chain` is set; fixture mode stays the default without env |
-| Full `run-demo.sh` lifecycle script | ✅ full flow, default scene and hold scene run on testnet; hashes in `evidence/evidence.json` |
-| Vercel + Neon deployment, CI on GitHub, demo video, BUIDL | [ ] need external accounts/secrets |
+| Full `run-demo.sh` lifecycle script | [~] core, default and hold scenes passed on testnet; one combined `--with-defaults` run still pending; hashes in `evidence/evidence.json` |
+| Live deployment (Vercel + Render Postgres) | ✅ live at https://apstar.vercel.app since 2026-12-27 |
+| Live read model | ✅ indexer backfilled from the deploy ledger: 37 events, 11 offers, 8 trades, 2 NAV points |
+| CI on GitHub | ✅ green in all three jobs (run 52042213946) |
+| Wallet QA, demo video, BUIDL submission | [ ] manual steps remaining |
 
 What is actually built versus simulated is tracked in
 [`docs/16-implementation-status.md`](docs/16-implementation-status.md) and
@@ -106,7 +112,7 @@ stellar contract build
 ### Live backend mode (optional)
 
 ```bash
-# local Postgres (or Neon); any URL works
+# local Postgres (or Render/Neon); any URL works
 docker run -d --name apstar-pg -p 55432:5432 -e POSTGRES_USER=apstar -e POSTGRES_PASSWORD=apstar -e POSTGRES_DB=apstar postgres:16
 export DATABASE_URL='postgres://apstar:apstar@localhost:55432/apstar'
 pnpm db:migrate
@@ -203,7 +209,7 @@ No server-side signing keys. The indexer only reads. The issuer, lender and borr
 
 | Rubric (100 pts) | How Apstar scores |
 | --- | --- |
-| Working product (30) | Live testnet contracts + server APIs + verify page + one-command local run; full UI lifecycle demo still needs wallet QA and a deployment URL |
+| Working product (30) | Live testnet contracts, deployed app at https://apstar.vercel.app, server APIs, verify page and one-command local run; browser-wallet QA remains |
 | Innovation (25) | First public-chain term repo for tokenized Treasuries we found; compliance read from the token; on-chain margin lifecycle |
 | Market fit (25) | $6B idle / 0.1% utilized; $7.5T/month private repo precedent; SDF names repo as next step; bps-on-interest revenue |
 | Code quality (20) | 68 Rust tests incl. real `AUTH_REQUIRED` SAC paths, clippy `-D warnings`, typed errors, generated TS bindings, zod-validated API, Vitest + Playwright, CI |

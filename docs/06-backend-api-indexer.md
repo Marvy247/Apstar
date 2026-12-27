@@ -450,8 +450,10 @@ Implementation:
 
 ### 5.8 `GET /api/health`
 
-`{ ok, db: {latencyMs}, rpc: {ledger, latencyMs}, indexer: {lastLedger, lagLedgers, lastRunAt, lastError}, version }`
-Returns `503` if the DB is down or the indexer lag exceeds 100 ledgers. Used by the UI banner and uptime checks.
+`{ ok, db: {ok, latencyMs, error?}, rpc: {ok, ledger, latencyMs}, indexer: {lastLedger, lagLedgers, lastRunAt, lastError, fresh}, version, source }`
+Returns `200` when the DB and RPC are up and the indexer has no `lastError`. Indexer freshness
+(`lagLedgers <= 100`) is reported as `indexer.fresh` and does not change the status, because the Vercel Hobby
+cron runs daily. Returns `503` if the DB or RPC is down. Used by the UI banner and uptime checks.
 
 ### 5.9 `POST /api/indexer/run`
 

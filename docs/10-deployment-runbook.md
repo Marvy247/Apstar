@@ -1,6 +1,6 @@
 # 10 · Deployment runbook
 
-**Status:** ✅ frozen · **Owner:** ops · **Applies to:** Stellar testnet + Vercel + Neon/Postgres
+**Status:** ✅ frozen · **Owner:** ops · **Applies to:** Stellar testnet + Vercel + Render/Neon Postgres
 
 This is a copy-paste runbook. It takes a clean checkout to a fully verifiable testnet deployment in about 45–60 minutes
 the first time, and ~10 minutes on a re-run. Every step records what it produced so the next step can assert it.

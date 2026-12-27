@@ -1,6 +1,6 @@
 # 16 · Implementation status
 
-**Updated:** 2026-12-26 · **Branch:** `main` · **Last code commit:** `9285283`
+**Updated:** 2026-12-27 · **Branch:** `main` · **Last code commit:** `25e47eb`
 
 This file records what is actually built, what is simulated, and where the chain plugs in.
 
@@ -25,15 +25,15 @@ This file records what is actually built, what is simulated, and where the chain
 | Contracts | ✅ compile, lint, build wasm | `contracts/` |
 | Contract tests | ✅ 68 pass (50 desk + 18 oracle) | `contracts/*/src/test.rs` |
 | Testnet assets | ✅ TBILL (flags 11) + TUSDC (flags 0) SACs live | `scripts/issue-assets.ts` |
-| Testnet contracts | ✅ oracle + desk live; full demo lifecycle, default and hold scenes indexed (9 offers, 7 trades) | `deployments/testnet.json` |
-| Indexer + Postgres | ✅ Drizzle schema, migration, live index run (39 events, 9 offers, 7 trades), idempotent second run | `dashboard/lib/db`, `dashboard/lib/chain/indexer.ts` |
-| Read APIs | ✅ DB + live quote for trades; `/api/book` lists open offers #2 and #7; `/api/health` green locally | `/api/*` |
-| Verify / health | ✅ verify 63/63 + 2/2; `/api/health` returned ok with DB and RPC green locally (RPC is intermittent from the build machine) | `/api/verify`, `/api/health` |
-| Tests | ✅ 88 Vitest tests (63 packages + 25 web), 8 Playwright smoke tests | `pnpm test`, `pnpm e2e` |
-| Demo lifecycle script | ✅ `run-demo.sh` full flow, `--offer-only`, `--with-defaults` default scene, `--hold-only` hold scene; assertions and evidence verified | AP-054 |
+| Testnet contracts | ✅ oracle + desk live; full demo lifecycle, default and hold scenes indexed (11 offers, 8 trades including the live demo extras) | `deployments/testnet.json` |
+| Indexer + Postgres | ✅ Drizzle schema, migration; live DB backfilled from deploy ledger 6443697 (37 events, 11 offers, 8 trades, 2 NAV points) | `dashboard/lib/db`, `dashboard/lib/chain/indexer.ts` |
+| Read APIs | ✅ DB + live quote for trades; `/api/book` lists open offers #2, #7 and #10 on the live deployment | `/api/*` |
+| Verify / health | ✅ `/api/verify` 63/63 + 2/2 live; `/api/health` is 200 when DB and RPC are up and the indexer has no error; `indexer.fresh` reports lag <= 100 | `/api/verify`, `/api/health` |
+| Tests | ✅ 88 Vitest tests (63 packages + 25 web), 8 Playwright smoke tests; GitHub CI green run [52042213946](https://github.com/Marvy247/Apstar/actions/runs/52042213946) | `pnpm test`, `pnpm e2e` |
+| Demo lifecycle script | [~] core flow, `--offer-only`, `--with-defaults` default scene and `--hold-only` hold scene passed; one combined `--with-defaults` run still pending | AP-054 |
 | Pages in live mode | ✅ `/`, `/desk`, `/blotter`, `/trades/[id]`, `/issuer`, `/transparency`, `/verify` read Postgres + chain when `DATABASE_URL` or `NEXT_PUBLIC_DATA_SOURCE=chain` is set | `dashboard/lib/live-data.ts`, `dashboard/lib/data.ts` |
 | Wallet QA | [~] signing pipeline has unit tests; no real browser-wallet run yet | `components/wallet`, `lib/chain/tx.ts` |
-| Live deployment | [ ] Vercel + Neon, CI on GitHub, video, BUIDL need external accounts; env checklist in docs/10 §7 | AP-055…AP-064 |
+| Live deployment | ✅ Vercel at https://apstar.vercel.app (Root Directory `dashboard`) + Render Postgres (Frankfurt); CI green; wallet QA, demo video and BUIDL submission remain | AP-055…AP-064 |
 
 The contracts are implemented to the frozen ABI in docs 03/04 (29 desk entrypoints, 34 desk error codes,
 SEP-40 oracle, typed events, `I256` math, two-hold compliance path).
@@ -84,9 +84,12 @@ All amounts are strings in token base units at the API boundary and `bigint` ins
 
 1. Wallet signing (post offer, open, margin call, top up, close, issuer actions) has unit tests but no real
    browser-wallet QA yet; use the demo session or the scripted `run-demo.sh` for chain actions until then.
-2. Vercel/Neon deployment, final recorded video, live screenshots and BUIDL submission are pending user accounts/secrets.
-   The Vercel environment checklist and `dashboard/vercel.json` (Root Directory = `dashboard`, daily Hobby cron +
-   `POST /api/indexer/sync`) are ready in docs/10 §7. GitHub CI is green (run 52028119615).
+2. The app is live at https://apstar.vercel.app on Vercel + Render Postgres. Wallet QA, the combined demo run, the
+   final recorded video and the BUIDL submission are still pending. `dashboard/vercel.json` uses Root Directory
+   `dashboard` and a daily Hobby cron (`POST /api/indexer/sync` refreshes after wallet actions). Health is
+   200 when DB and RPC are up and the indexer has no error; on Hobby the daily cron lets lag pass 100, so
+   `indexer.fresh` turns false. Run `pnpm indexer:once` or `POST /api/indexer/run` before a demo. GitHub CI is
+   green (run 52042213946).
 3. The testnet RPC from the local build machine intermittently returns `fetch failed` / `Account not found` before a
    connection warms up. Chain reads retry up to 12 times and the demo script up to 20 times; the pages and APIs retry
    too, but local scripts can be slow. Vercel's network should be more reliable.
