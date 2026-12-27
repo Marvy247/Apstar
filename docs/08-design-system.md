@@ -392,16 +392,17 @@ Utility conventions:
 
 ## 12. Visual QA (screenshots for `evidence/screens/`)
 
-Capture at 1440×900, dark, with the demo data loaded:
+Capture at 1440×900, dark, from the live deployment with live chain data. File names follow doc 11 §7:
 
 1. `01-landing.png` — hero + live strip.
 2. `02-desk.png` — offer table with one open offer and stats.
 3. `03-open-dialog.png` — confirm dialog with collateral/interest summary.
-4. `04-trade-open.png` — trade detail with ratio gauge and timeline.
-5. `05-margin-call.png` — margin-call dialog + NAV shock annotation.
-6. `06-issuer.png` — counterparty authorization table.
-7. `07-verify.png` — green evidence table.
-8. `08-mobile-desk.png` — 390×844.
+4. `04-trade.png` — trade detail with ratio gauge and timeline.
+5. `05-margin.png` — margin-call dialog + NAV shock annotation.
+6. `06-default.png` — default close-out split dialog.
+7. `07-issuer.png` — counterparty authorization table.
+8. `08-verify.png` — green evidence table.
+9. `09-mobile.png` — desk at 390×844.
 
 Review each for: contrast, alignment, truncation, empty space, and whether the primary action is unmistakable. If a
 screenshot needs a caption to be understood, fix the screen instead.

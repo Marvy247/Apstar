@@ -161,12 +161,16 @@ transient RPC failures; it never records a hash it did not observe.
 
 | | |
 | --- | --- |
-| ![Landing](evidence/screens/landing.png) | ![Desk](evidence/screens/desk.png) |
-| ![Trade detail](evidence/screens/trade.png) | ![Verify](evidence/screens/verify.png) |
-| ![Blotter](evidence/screens/blotter.png) | ![Issuer](evidence/screens/issuer.png) |
+| ![Landing — live offer and stats](evidence/screens/01-landing.png) | ![Offer book with a live offer](evidence/screens/02-desk.png) |
+| ![Open a repo dialog](evidence/screens/03-open-dialog.png) | ![Trade detail — ratio gauge and timeline](evidence/screens/04-trade.png) |
+| ![Margin call dialog](evidence/screens/05-margin.png) | ![Default close-out split](evidence/screens/06-default.png) |
+| ![Issuer console](evidence/screens/07-issuer.png) | ![Verify — green evidence table](evidence/screens/08-verify.png) |
 
-More: `evidence/screens/transparency.png`, `mobile-desk.png`, `mobile-landing.png`. These were captured from the
-local fixture build at 1440×900 and 390×844; recapture from the final deployment before submission.
+Mobile (390×844): ![Mobile desk](evidence/screens/09-mobile.png)
+
+Captured from the live deployment at https://apstar.vercel.app on 2026-12-27 (chain mode with Render Postgres and the
+testnet contracts) at 1440×900, mobile 390×844. Trade #1 shows the margin-call state; trade #8 is past maturity and
+grace, so its "Claim default" dialog is live on `/trades/8`.
 
 ---
 
