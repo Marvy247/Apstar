@@ -1010,7 +1010,7 @@ embed in README; run the visual QA checklist from doc 08 §12; fix obvious spaci
 
 **Done when:** the images match the final deployment and contain no placeholder data.
 
-**Status:** [x] 2026-12-27 · 395f268 / 74ab4c9 — the nine shots from doc 11 §7 were recaptured from the live deployment at https://apstar.vercel.app (chain mode: Render Postgres + testnet contracts): 1440×900 desktop, 390×844 mobile, each 53–162 KB. The old fixture files were removed and README now links the nine names. Visual QA fixed the hardcoded landing ticket (now the live top offer #10 and live NAV) and the live issuer supply/flags reads. Reproduce: offer #10 is open on `/desk`; trade #1 shows the margin-call dialog; trade #8 is past maturity + grace so `Claim default` opens the close-out split dialog.
+**Status:** [x] 2026-12-27 · 395f268 / 74ab4c9 — the nine shots from doc 11 §7 were recaptured from the live deployment at https://apstar.vercel.app (chain mode: Render Postgres + testnet contracts): 1440×900 desktop, 390×844 mobile, each 53–162 KB. The old fixture files were removed and README now links the nine names. Visual QA fixed the hardcoded landing ticket (now the live top offer #10 and live NAV) and the live issuer supply/flags reads. Reproduce: offer #10 is open on `/desk`; trade #1 shows the margin-call dialog; trade #8 is past maturity + grace so `Claim default` opens the close-out split dialog. Recaptured 2026-12-27 · 19abc88 after the indexer backfill and health/copy fixes: 2 open offers (#2, #10), 120,000 TUSDC principal outstanding, NAV 0.9700, 63/63 verify.
 
 
 ---
@@ -1025,7 +1025,7 @@ job; capture the CI run URL for the BUIDL; fix any warning rather than disabling
 
 **Done when:** the badge is green at the submitted commit and the guardrail tests were proven to fail on a fake secret.
 
-**Status:** ✅ 2026-12-27 · 29517a7 / 25e47eb — CI run [52042213946](https://github.com/Marvy247/Apstar/actions/runs/52042213946) is green: contracts, web (typecheck, lint, 88 tests, build, Playwright) and guardrails all pass. pnpm version comes from `packageManager`; guardrail greps skip docs/workflow/research.
+**Status:** ✅ 2026-12-27 · 29517a7 / 25e47eb / 324c351 — CI run [52101751414](https://github.com/Marvy247/Apstar/actions/runs/52101751414) is green: contracts, web (typecheck, lint, 88 tests, build, Playwright) and guardrails all pass. pnpm version comes from `packageManager`; guardrail greps skip docs/workflow/research.
 
 
 ---

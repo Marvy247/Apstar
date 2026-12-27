@@ -26,7 +26,7 @@ decide who may hold the collateral, so regulated fund tokens can be financed wit
 | Evidence | 63/63 transactions SUCCESS, 2/2 wasm hashes match (`pnpm verify`) |
 | Web app | https://apstar.vercel.app — Vercel, Root Directory `dashboard` |
 | Database | Render Postgres (Frankfurt), migrated and seeded |
-| CI | GitHub Actions green in all three jobs: contracts, web (typecheck, lint, 88 tests, build, Playwright), guardrails (run 52042213946) |
+| CI | GitHub Actions green in all three jobs: contracts, web (typecheck, lint, 88 tests, build, Playwright), guardrails (run 52101751414) |
 | Health | `ok` = DB up and RPC up and no indexer error; `indexer.fresh` reports lag <= 100 (the Hobby cron is daily) |
 
 The first live atomic open (trade #1: 102,000 TBILL in, 100,000 TUSDC out) is `1f3f12…ac11`, with
@@ -87,7 +87,7 @@ permissioned ledgers.
 | Full `run-demo.sh` lifecycle script | [~] core, default and hold scenes passed on testnet; one combined `--with-defaults` run still pending; hashes in `evidence/evidence.json` |
 | Live deployment (Vercel + Render Postgres) | ✅ live at https://apstar.vercel.app since 2026-12-27 |
 | Live read model | ✅ indexer backfilled from the deploy ledger: 37 events, 11 offers, 8 trades, 2 NAV points |
-| CI on GitHub | ✅ green in all three jobs (run 52042213946) |
+| CI on GitHub | ✅ green in all three jobs (run 52101751414) |
 | Wallet QA, demo video, BUIDL submission | [ ] manual steps remaining |
 
 What is actually built versus simulated is tracked in
