@@ -6,6 +6,17 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { useWallet } from './wallet-provider'
 
+function waitForBodyPointerEvents() {
+  return new Promise<void>((resolve) => {
+    const started = Date.now()
+    const check = () => {
+      if (document.body.style.pointerEvents !== 'none' || Date.now() - started > 1000) resolve()
+      else requestAnimationFrame(check)
+    }
+    requestAnimationFrame(check)
+  })
+}
+
 export function WalletDialog({ children }: { children: React.ReactNode }) {
   const { connect, connectDemo } = useWallet()
   const [open, setOpen] = useState(false)
@@ -15,11 +26,16 @@ export function WalletDialog({ children }: { children: React.ReactNode }) {
   async function connectWallet() {
     setPending(true)
     setError(null)
+    // Close our dialog first. While a modal Radix dialog is open it sets
+    // `pointer-events: none` on <body>, and the wallet picker is appended to
+    // <body>, so it would inherit that and ignore every click.
+    setOpen(false)
     try {
+      await waitForBodyPointerEvents()
       await connect()
-      setOpen(false)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not connect. Install Varial (formerly Freighter) and try again.')
+      setOpen(true)
     } finally {
       setPending(false)
     }
