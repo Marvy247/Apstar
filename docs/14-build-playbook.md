@@ -1025,7 +1025,7 @@ job; capture the CI run URL for the BUIDL; fix any warning rather than disabling
 
 **Done when:** the badge is green at the submitted commit and the guardrail tests were proven to fail on a fake secret.
 
-**Status:** [~] 2026-12-27 · 29517a7 — CI has web, contracts and guardrail jobs; pnpm version now comes from `packageManager`, guardrail greps skip docs/workflow/research, clean-clone typecheck/test pass locally (88 tests). A green GitHub run at this commit is not verified yet.
+**Status:** ✅ 2026-12-27 · 29517a7 / cf8e38a — CI run [52028119615](https://github.com/Marvy247/Apstar/actions/runs/52028119615) is green: contracts, web (typecheck, lint, 88 tests, build, Playwright) and guardrails all pass. pnpm version comes from `packageManager`; guardrail greps skip docs/workflow/research.
 
 
 ---

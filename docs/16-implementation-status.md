@@ -84,9 +84,9 @@ All amounts are strings in token base units at the API boundary and `bigint` ins
 
 1. Wallet signing (post offer, open, margin call, top up, close, issuer actions) has unit tests but no real
    browser-wallet QA yet; use the demo session or the scripted `run-demo.sh` for chain actions until then.
-2. Vercel/Neon deployment, GitHub CI run, final recorded video and BUIDL submission are pending user accounts/secrets.
+2. Vercel/Neon deployment, final recorded video, live screenshots and BUIDL submission are pending user accounts/secrets.
    The Vercel environment checklist and `dashboard/vercel.json` (Root Directory = `dashboard`, daily Hobby cron +
-   `POST /api/indexer/sync`) are ready in docs/10 §7.
+   `POST /api/indexer/sync`) are ready in docs/10 §7. GitHub CI is green (run 52028119615).
 3. The testnet RPC from the local build machine intermittently returns `fetch failed` / `Account not found` before a
    connection warms up. Chain reads retry up to 12 times and the demo script up to 20 times; the pages and APIs retry
    too, but local scripts can be slow. Vercel's network should be more reliable.
