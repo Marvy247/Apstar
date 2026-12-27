@@ -142,7 +142,7 @@ export default async function LandingPage() {
               </div>
             </div>
             <Reveal delay={0.15}>
-              <RepoTicket />
+              <RepoTicket offer={top[0]} nav={nav} />
             </Reveal>
           </div>
 
@@ -339,6 +339,11 @@ export default async function LandingPage() {
                     <span className="num text-muted">{formatBps(offer.haircutBps)}</span>
                   </Link>
                 ))}
+                {top.length === 0 ? (
+                  <div className="border-b border-line px-5 py-8 text-center text-[12px] text-muted">
+                    No open offers right now. Post one on the desk, or check the open positions on the blotter.
+                  </div>
+                ) : null}
                 <div className="flex items-center justify-between bg-surface-2/30 px-5 py-3 text-[10px] text-faint">
                   <span>Cash escrowed in the desk contract. Collateral: TBILL.</span>
                   <DemoBadge />

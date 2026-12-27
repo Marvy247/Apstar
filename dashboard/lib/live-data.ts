@@ -362,41 +362,83 @@ export async function liveGetNav() {
   return { data: nav, meta: await stateMeta() }
 }
 
+// Stellar account flag bits: AUTH_REQUIRED 1, AUTH_REVOCABLE 2, AUTH_IMMUTABLE 4, AUTH_CLAWBACK_ENABLED 8.
 function flagsFromValue(flagValue: number) {
   return {
     authRequired: (flagValue & 1) !== 0,
     authRevocable: (flagValue & 2) !== 0,
-    authClawbackEnabled: (flagValue & 4) !== 0,
-    authImmutable: (flagValue & 8) !== 0,
+    authImmutable: (flagValue & 4) !== 0,
+    authClawbackEnabled: (flagValue & 8) !== 0,
   }
 }
 
-async function fetchTbillSupply(issuer: string): Promise<string> {
+function flagsToValue(flags: NonNullable<HorizonAssetRecord['flags']>): number {
+  return (
+    (flags.auth_required ? 1 : 0) |
+    (flags.auth_revocable ? 2 : 0) |
+    (flags.auth_immutable ? 4 : 0) |
+    (flags.auth_clawback_enabled ? 8 : 0)
+  )
+}
+
+interface HorizonAssetRecord {
+  /** Older Horizon versions exposed a single total; newer ones split it by holder type. */
+  amount?: string
+  balances?: { authorized?: string; authorized_to_maintain_liabilities?: string; unauthorized?: string }
+  contracts_amount?: string
+  claimable_balances_amount?: string
+  liquidity_pools_amount?: string
+  flags?: { auth_required?: boolean; auth_revocable?: boolean; auth_immutable?: boolean; auth_clawback_enabled?: boolean }
+}
+
+function amountUnits(amount: string | undefined): bigint {
+  if (!amount) return 0n
+  const [whole = '0', frac = ''] = amount.split('.')
+  return BigInt(whole || '0') * 10_000_000n + BigInt((frac + '0000000').slice(0, 7))
+}
+
+/** Total supply in 7-decimal units: account balances plus contract, claimable-balance and LP holdings. */
+function supplyFromAsset(record: HorizonAssetRecord): string {
+  if (typeof record.amount === 'string') return amountUnits(record.amount).toString()
+  const total =
+    amountUnits(record.balances?.authorized) +
+    amountUnits(record.balances?.authorized_to_maintain_liabilities) +
+    amountUnits(record.balances?.unauthorized) +
+    amountUnits(record.contracts_amount) +
+    amountUnits(record.claimable_balances_amount) +
+    amountUnits(record.liquidity_pools_amount)
+  return total.toString()
+}
+
+async function fetchTbillAsset(issuer: string, fallbackFlags: number): Promise<{ supply: string; flagValue: number }> {
   const network = getNetwork('testnet')
   const url = `${network.horizonUrl}/assets?asset_code=TBILL&asset_issuer=${issuer}`
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const res = await fetch(url, { headers: { accept: 'application/json' } })
       if (!res.ok) throw new Error(`Horizon ${res.status}`)
-      const json = (await res.json()) as { _embedded?: { records?: Array<{ amount?: string }> } }
-      const amount = json._embedded?.records?.[0]?.amount
-      if (!amount) return '0'
-      return BigInt(Math.round(Number(amount) * 1e7)).toString()
+      const json = (await res.json()) as { _embedded?: { records?: HorizonAssetRecord[] } }
+      const record = json._embedded?.records?.[0]
+      if (!record) return { supply: '0', flagValue: fallbackFlags }
+      return {
+        supply: supplyFromAsset(record),
+        flagValue: record.flags ? flagsToValue(record.flags) : fallbackFlags,
+      }
     } catch {
       if (attempt < 2) await new Promise((r) => setTimeout(r, 400 * (attempt + 1)))
     }
   }
-  return '0'
+  return { supply: '0', flagValue: fallbackFlags }
 }
 
 export async function liveGetIssuer() {
   const manifest = loadDeployment()
-  const [parties, nav, tradeRows, state, supply] = await Promise.all([
+  const [parties, nav, tradeRows, state, asset] = await Promise.all([
     getParties(),
     currentNavSnapshot(),
     listTrades({ limit: 100 }),
     getIndexerState().catch(() => null),
-    fetchTbillSupply(manifest.assets.TBILL.issuer),
+    fetchTbillAsset(manifest.assets.TBILL.issuer, manifest.assets.TBILL.flags),
   ])
   const labels = labelsMap(parties)
   const partyByRole = new Map(parties.map((p) => [p.role, p]))
@@ -427,7 +469,7 @@ export async function liveGetIssuer() {
     })),
   )
   const deskBalance = authorized.find((a) => a.type === 'Contract')?.balance ?? '0'
-  const flagValue = manifest.assets.TBILL.flags
+  const { supply, flagValue } = asset
 
   return {
     data: {
