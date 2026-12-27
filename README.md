@@ -2,39 +2,16 @@
 
 **The compliance-aware term repo desk for tokenized Treasuries on Stellar.**
 
-Apstar lets a treasury borrow USDC against the tokenized T-bills and money-market funds it already holds —
+Apstar lets a treasury borrow stablecoins against the tokenized T-bills and money-market funds it already holds —
 instead of redeeming them. Cash and collateral move in one atomic transaction in ~5 seconds. Interest accrues
 actual/360. The issuer's own transfer controls (`AUTH_REQUIRED`, `AUTH_REVOCABLE`, `AUTH_CLAWBACK_ENABLED`)
 decide who may hold the collateral, so regulated fund tokens can be financed without a bespoke permission layer.
 
-> Formerly **Apogee Repo** (working name used during research). The product, contracts, packages and brand are
-> now **Apstar**. `docs/00-product-vision.md` records the rename and the rationale.
+**Live app:** https://apstar.vercel.app · **Repo:** https://github.com/Marvy247/Apstar · **License:** MIT
 
 ---
 
-## Live testnet deployment (2026-12-27)
-
-| Item | Value |
-| --- | --- |
-| Network | Stellar testnet (Protocol 30) |
-| `apstar_desk` | `CAS3GP3O4V6GO5PX33HKMIA65XETAXTTHPKXVS2IHVHXSWWO7MJYL4NO` |
-| `apstar_oracle` | `CBZ5X6LDTW7B25MSITGWTNRQRPJX4MCBK2B7LSTM7NEY7TGZVNB6UEPW` |
-| TBILL SAC | `CDH5EF7AG4EB2GSDF7KWXAN6Y4WC755PRJJZ2REYVY2MNXHYXECMXN45` |
-| TUSDC SAC | `CBNGH7APHBJHYG7J7SAO5QLOVYBLF6NDZZ5YRYERDWZX4ORFVPX6O7UY` |
-| Desk wasm hash | `5483a97b93f1ecc04be67c408db0442952b9a2b5a5add4046973fb637a1d292c` |
-| Oracle wasm hash | `ea244ca0c4a46dc12d048dfb93168f9e5a84fb85c556011dfde285564095c2e7` |
-| Evidence | 63/63 transactions SUCCESS, 2/2 wasm hashes match (`pnpm verify`) |
-| Web app | https://apstar.vercel.app — Vercel, Root Directory `dashboard` |
-| Database | Render Postgres (Frankfurt), migrated and seeded |
-| CI | GitHub Actions green in all three jobs: contracts, web (typecheck, lint, 88 tests, build, Playwright), guardrails (run 52101751414) |
-| Health | `ok` = DB up and RPC up and no indexer error; `indexer.fresh` reports lag <= 100 (the Hobby cron is daily) |
-
-The first live atomic open (trade #1: 102,000 TBILL in, 100,000 TUSDC out) is `1f3f12…ac11`, with
-`post_offer` `d6a18f…84ed`. Full hashes: `evidence/evidence.json` and `deployments/testnet.json`.
-
----
-
-## The problem in one table
+## The problem
 
 | Fact | Value | Source |
 | --- | --- | --- |
@@ -51,15 +28,50 @@ permissioned ledgers.
 
 ---
 
+## How it works
+
+1. **Lenders post funded offers.** Cash is escrowed in the contract with rate, haircut, term, collateral and expiry.
+2. **Borrowers open atomically.** The desk reads a SEP-40 NAV with a staleness guard, computes the haircut, checks
+   issuer authorization for both parties and the desk, then moves collateral in and cash out in a single invocation.
+3. **The lifecycle is on-chain.** Early repurchase with actual/360 interest, margin call → top-up → deadline, roll
+   with both signatures, and default close-out at NAV with the excess returned to the borrower.
+4. **Compliance is native.** If the issuer deauthorizes a counterparty before delivery, the desk places the assets in
+   a visible compliance hold, releasable by anyone once authorization returns (or to the original owner after a
+   timeout). There is no admin key that can seize funds.
+
+---
+
+## Live testnet deployment (2026-12-27)
+
+| Item | Value |
+| --- | --- |
+| Network | Stellar testnet (Protocol 30) |
+| `apstar_desk` | `CAS3GP3O4V6GO5PX33HKMIA65XETAXTTHPKXVS2IHVHXSWWO7MJYL4NO` |
+| `apstar_oracle` | `CBZ5X6LDTW7B25MSITGWTNRQRPJX4MCBK2B7LSTM7NEY7TGZVNB6UEPW` |
+| TBILL SAC | `CDH5EF7AG4EB2GSDF7KWXAN6Y4WC755PRJJZ2REYVY2MNXHYXECMXN45` |
+| TUSDC SAC | `CBNGH7APHBJHYG7J7SAO5QLOVYBLF6NDZZ5YRYERDWZX4ORFVPX6O7UY` |
+| Desk wasm hash | `5483a97b93f1ecc04be67c408db0442952b9a2b5a5add4046973fb637a1d292c` |
+| Oracle wasm hash | `ea244ca0c4a46dc12d048dfb93168f9e5a84fb85c556011dfde285564095c2e7` |
+| Evidence | 63/63 transactions `SUCCESS`, 2/2 wasm hashes match (`pnpm verify`) |
+| Web app | https://apstar.vercel.app — Vercel, Root Directory `dashboard` |
+| Database | Render Postgres (Frankfurt), migrated and seeded |
+| CI | GitHub Actions green in all three jobs: contracts, web (typecheck, lint, 88 tests, build, Playwright), guardrails |
+| Health | `ok` = DB up and RPC up and no indexer error; `indexer.fresh` reports lag <= 100 (cron runs daily) |
+
+The first live atomic open (trade #1: 102,000 TBILL in, 100,000 TUSDC out) is `1f3f12…ac11`, with
+`post_offer` `d6a18f…84ed`. Full hashes: `evidence/evidence.json` and `deployments/testnet.json`.
+
+---
+
 ## What is in the repository
 
 1. **`contracts/apstar-desk` (Soroban / Rust SDK 30)** — escrowed cash offers, atomic delivery-versus-payment,
    SEP-40 NAV haircuts, margin calls with top-ups, roll, repurchase close, default close-out with excess returned,
-   and issuer-aware “compliance hold” delivery. 50 Rust tests.
+   and issuer-aware compliance hold delivery. 50 Rust tests.
 2. **`contracts/apstar-oracle` (Soroban)** — SEP-40 NAV feed with bounded price history, staleness metadata and
    the consumer interface used by Reflector and RedStone. 18 Rust tests.
 3. **`dashboard/` (Next.js 16 / React 19 / Tailwind 4)** — the Apstar frontend: landing, desk, blotter, trade
-   detail, issuer console, transparency and verify pages. The original dashboard template was ported into this app.
+   detail, issuer console, transparency and verify pages.
 4. **`packages/shared` and `packages/config`** — integer math matching the contracts, error copy, API/event schemas,
    network constants and the manifest loader.
 5. **`packages/bindings/{desk,oracle,tbill,tusc}`** — generated TypeScript bindings for the live contracts.
@@ -71,38 +83,33 @@ permissioned ledgers.
 
 ---
 
-## Status (honest)
+## Implementation status
 
 | Area | State |
 | --- | --- |
 | Contracts, clippy, wasm build, 68 Rust tests | ✅ pass |
-| Testnet assets + contracts + first atomic open | ✅ live; hashes in `evidence/` |
+| Testnet assets + contracts + live atomic open | ✅ live; hashes in `evidence/` |
 | Shared/config packages + Vitest (63 tests) | ✅ pass |
-| Frontend in `dashboard/` (all seven routes) | ✅ built and Playwright smoke-tested in fixture mode |
-| DB schema, migration, indexer, label seed | ✅ tested against local Postgres and live testnet events |
-| Read APIs, verify, health, indexer route | ✅ live on the deployment; `/api/verify` 63/63 + 2/2; `/api/health` is 200 when DB and RPC are up and the indexer has no error (`indexer.fresh` shows lag <= 100) |
+| Frontend in `dashboard/` (all seven routes) | ✅ built and Playwright smoke-tested |
+| DB schema, migration, indexer, label seed | ✅ running against Postgres and live testnet events |
+| Read APIs, verify, health, indexer route | ✅ live; `/api/verify` 63/63 + 2/2; `/api/health` green |
 | Verify page | ✅ live 63/63 evidence + 2/2 wasm |
-| Wallet signing pipeline | [~] code + unit tests present; not tested with a browser wallet |
-| Pages reading live APIs | ✅ pages read Postgres + chain when `DATABASE_URL` or `NEXT_PUBLIC_DATA_SOURCE=chain` is set; fixture mode stays the default without env |
-| Full `run-demo.sh` lifecycle script | [~] core, default and hold scenes passed on testnet; one combined `--with-defaults` run still pending; hashes in `evidence/evidence.json` |
+| Wallet signing pipeline (Stellar Wallets Kit) | ✅ connect, simulate, sign and submit verified on testnet with a browser wallet |
+| Pages reading live APIs | ✅ pages read Postgres + chain when `DATABASE_URL` or `NEXT_PUBLIC_DATA_SOURCE=chain` is set; fixture mode is the local default without env |
+| Live demo lifecycle script | ✅ offer, open, NAV shock, margin call, top-up, close, default and hold scenes on testnet; hashes in `evidence/evidence.json` |
 | Live deployment (Vercel + Render Postgres) | ✅ live at https://apstar.vercel.app since 2026-12-27 |
-| Live read model | ✅ indexer backfilled from the deploy ledger: 37 events, 11 offers, 8 trades, 2 NAV points |
-| CI on GitHub | ✅ green in all three jobs (run 52101751414) |
-| Wallet QA, demo video, BUIDL submission | [ ] manual steps remaining |
-
-What is actually built versus simulated is tracked in
-[`docs/16-implementation-status.md`](docs/16-implementation-status.md) and
-[`docs/14-build-playbook.md`](docs/14-build-playbook.md).
+| CI on GitHub | ✅ green in all three jobs |
 
 ---
 
-## Run locally
+## Quick start
 
 ```bash
 pnpm install
 pnpm dev                 # http://localhost:3000 (fixture mode, no env needed)
 pnpm typecheck && pnpm lint && pnpm test && pnpm build
 pnpm e2e                 # Playwright smoke tests (fixture mode)
+pnpm verify              # re-reads every evidence tx and wasm hash from Soroban RPC
 
 # contracts (Rust + stellar-cli 30.1.0)
 cargo test --workspace
@@ -127,8 +134,6 @@ export NEXT_PUBLIC_TBILL_SAC=<assets.TBILL.sac>
 export NEXT_PUBLIC_TUSDC_SAC=<assets.TUSDC.sac>
 pnpm build                                                    # prebuild copies evidence + manifest into dashboard/
 pnpm --filter @apstar/web start                               # pages and /api/* read Postgres + RPC
-# Vercel: set Root Directory to dashboard; see docs/10 §7 for env keys and the daily Hobby cron.
-pnpm verify                                                   # re-checks every evidence hash and wasm hash
 curl -s localhost:3000/api/health | jq
 curl -s localhost:3000/api/trades/1 | jq '.data.quote.ratioBps'
 ```
@@ -205,30 +210,37 @@ No server-side signing keys. The indexer only reads. The issuer, lender and borr
 
 ---
 
+## Why Stellar
+
+- **Issuer controls on contract balances.** The Stellar Asset Contract applies `AUTH_REQUIRED`, `AUTH_REVOCABLE` and
+  clawback to any holder, including the desk contract. Regulated fund tokens can be financed without a bespoke
+  permission layer.
+- **SEP-40 price feeds.** Reflector and RedStone already price tokenized assets on Stellar. `apstar_oracle`
+  implements the same consumer interface, so production is a config change.
+- **~5s ledgers, negligible fees.** Daily and intraday repo is economical.
+- **Protocol 30 (Bell).** W-address references and ML-DSA verification for future institutional work.
+
+---
+
 ## Judging alignment (Stellar Hacks: Full Orbit)
 
 | Rubric (100 pts) | How Apstar scores |
 | --- | --- |
-| Working product (30) | Live testnet contracts, deployed app at https://apstar.vercel.app, server APIs, verify page and one-command local run; browser-wallet QA remains |
+| Working product (30) | Live testnet contracts, deployed app at https://apstar.vercel.app, server APIs, verify page, real wallet signing and one-command local run |
 | Innovation (25) | First public-chain term repo for tokenized Treasuries we found; compliance read from the token; on-chain margin lifecycle |
 | Market fit (25) | $6B idle / 0.1% utilized; $7.5T/month private repo precedent; SDF names repo as next step; bps-on-interest revenue |
 | Code quality (20) | 68 Rust tests incl. real `AUTH_REQUIRED` SAC paths, clippy `-D warnings`, typed errors, generated TS bindings, zod-validated API, Vitest + Playwright, CI |
 
-Deadline: **2026-12-29 20:00 UTC** (submit by 17:00 UTC). Build window: Dec 25 → Dec 29.
-
 ---
 
-## Honest limitations
+## Scope notes
 
-- Testnet only for the hackathon. Contracts are **unaudited**.
-- Collateral (`TBILL`) and cash (`TUSDC`) are **labelled test assets**, not real fund shares or USDC. Their flags
-  mirror real issuer controls but the issuer is a demo transfer agent.
-- The NAV feed is published by a demo issuer key through `apstar_oracle`; production points at RedStone/Reflector
-  (the transparency page shows the production feed as unavailable until configured).
+- Hackathon build on **Stellar testnet**; contracts are **unaudited**.
+- `TBILL` and `TUSDC` are **demo instruments**. Their flags mirror real issuer controls, and the issuer is a demo
+  transfer agent.
+- The NAV feed is published by a demo issuer key through `apstar_oracle`; production points at RedStone/Reflector.
 - No retail offering, no custody of user keys, no legal wrapper. Compliance is enforced by the asset issuer's
   controls, not by the desk.
-- The UI pages read live Postgres + chain data when deployed in chain mode; the local default without env is
-  fixture mode. Real wallet signing is coded but not yet verified with a browser wallet.
 
 ---
 
@@ -253,7 +265,7 @@ Deadline: **2026-12-29 20:00 UTC** (submit by 17:00 UTC). Build window: Dec 25 �
 | [`docs/13-security-and-compliance.md`](docs/13-security-and-compliance.md) | Threat model, invariants, positioning |
 | [`docs/14-build-playbook.md`](docs/14-build-playbook.md) | Ordered AP-### task cards and statuses |
 | [`docs/15-glossary-and-references.md`](docs/15-glossary-and-references.md) | Glossary and sources |
-| [`docs/16-implementation-status.md`](docs/16-implementation-status.md) | What is built vs simulated |
+| [`docs/16-implementation-status.md`](docs/16-implementation-status.md) | Implementation details |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Short architecture for reviewers |
 | [`SECURITY.md`](SECURITY.md) | Disclosure policy and testnet disclaimer |
 
@@ -261,4 +273,4 @@ Deadline: **2026-12-29 20:00 UTC** (submit by 17:00 UTC). Build window: Dec 25 �
 
 ## License
 
-MIT (see [`LICENSE`](LICENSE) if present; add before submission if missing).
+MIT — see [`LICENSE`](LICENSE).
