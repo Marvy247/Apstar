@@ -86,7 +86,7 @@ export function DeskClient({ offers, stats, nav, now }: { offers: Offer[]; stats
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Open principal" value={<Amount value={stats.principalOpen} symbol="TUSDC" maxFrac={0} />} sub="escrowed in the desk" icon={<Landmark className="size-3.5" />} tone="primary" />
+        <Stat label="Principal outstanding" value={<Amount value={stats.principalOpen} symbol="TUSDC" maxFrac={0} />} sub="across open repos" icon={<Landmark className="size-3.5" />} tone="primary" />
         <Stat label="Weighted rate" value={formatBps(stats.weightedRateBps)} sub="fixed · actual/360" icon={<Sparkles className="size-3.5" />} />
         <Stat label="Open offers" value={String(stats.offersOpen)} sub="funded and fillable" icon={<Filter className="size-3.5" />} />
         <Stat label="TBILL NAV" value={formatNav(stats.nav)} sub={`${nav.ageSecs}s old · SEP-40`} icon={<ShieldCheck className="size-3.5" />} tone="warning" />

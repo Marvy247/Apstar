@@ -35,7 +35,8 @@ export async function GET() {
     lagLedgers: number | null
     lastRunAt: string | null
     lastError: string | null
-  } = { lastLedger: null, lagLedgers: null, lastRunAt: null, lastError: null }
+    fresh: boolean
+  } = { lastLedger: null, lagLedgers: null, lastRunAt: null, lastError: null, fresh: false }
   if (db.ok) {
     try {
       const state = await getIndexerState()
@@ -46,14 +47,17 @@ export async function GET() {
           lagLedgers: lag,
           lastRunAt: state.lastRunAt?.toISOString() ?? null,
           lastError: state.lastError ?? null,
+          fresh: lag !== null && lag <= 100,
         }
       }
     } catch (err) {
-      indexer = { lastLedger: null, lagLedgers: null, lastRunAt: null, lastError: (err as Error).message }
+      indexer = { lastLedger: null, lagLedgers: null, lastRunAt: null, lastError: (err as Error).message, fresh: false }
     }
   }
 
-  const ok = db.ok && rpc.ok && indexer.lagLedgers !== null ? indexer.lagLedgers <= 100 : false
+  // Healthy means the services the app depends on are up. Indexer freshness is
+  // reported separately (fresh + lagLedgers) because the Hobby cron runs daily.
+  const ok = db.ok && rpc.ok && !indexer.lastError
   const body = {
     ok,
     db,

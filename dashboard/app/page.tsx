@@ -150,7 +150,7 @@ export default async function LandingPage() {
           <div className="relative border-y border-line bg-surface/30">
             <div className="mx-auto grid max-w-6xl grid-cols-2 divide-x divide-line md:grid-cols-4">
               {[
-                { label: 'Open principal', value: <><Amount value={stats.principalOpen} symbol="TUSDC" /></>, sub: 'escrowed on the desk' },
+                { label: 'Principal outstanding', value: <><Amount value={stats.principalOpen} symbol="TUSDC" /></>, sub: 'across open repos' },
                 { label: 'Weighted rate', value: formatBps(stats.weightedRateBps), sub: 'fixed, per trade' },
                 { label: 'Open offers', value: String(stats.offersOpen), sub: 'funded and fillable' },
                 { label: 'TBILL NAV', value: formatNav(nav.price), sub: `published ${relativeTime(nav.ts)}` },

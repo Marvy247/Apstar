@@ -162,10 +162,10 @@ export default async function VerifyPage() {
               </div>
               <ul className="mt-3 space-y-2.5 text-[11px] leading-relaxed text-muted">
                 {[
-                  'Both legs of every open move in one transaction — two SAC transfers, one event.',
-                  'The deployed wasm matches the commit that CI tested.',
-                  'Each NAV publish, margin call, top-up and hold release has a SUCCESS result.',
-                  'The desk’s token balance reconciles with its escrow ledger.',
+                  `Every one of the ${summary.total} evidence transaction hashes returns SUCCESS from RPC.`,
+                  `The on-chain wasm hash of each contract (${contracts.length}) equals the hash in the manifest.`,
+                  'Each lifecycle step (NAV publish, offer, open, margin, top-up, close, default, hold) has a recorded hash and ledger.',
+                  'The check runs fresh from RPC on each visit, with a 45-second cache.',
                 ].map((t) => (
                   <li key={t} className="flex gap-2">
                     <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success/70" />

@@ -130,6 +130,8 @@ export async function runIndexer(opts: { maxPages?: number } = {}): Promise<Inde
     const res = await withRpcRetry(() => server.getEvents(request))
     const rawEvents = res.events ?? []
     if (rawEvents.length === 0) {
+      // No more events in this scan window. Drop the cursor so the catch-up
+      // block below advances lastLedger to the chain head.
       cursor = null
       break
     }
@@ -295,7 +297,9 @@ export async function runIndexer(opts: { maxPages?: number } = {}): Promise<Inde
     })
 
     lastLedger = pageMax
-    cursor = rawEvents.length < 100 ? null : res.cursor ?? null
+    // RPC can return a short page with a cursor when it caps how many ledgers
+    // one response scans. Keep following that cursor until a page is empty.
+    cursor = res.cursor ?? null
     result.processed += rawEvents.length
     result.affectedOffers += validOffers.length
     result.affectedTrades += validTrades.length
