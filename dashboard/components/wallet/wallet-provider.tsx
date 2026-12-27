@@ -78,10 +78,18 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     try {
       const { StellarWalletsKit, Networks } = await ensureKit()
       const { address: walletAddress } = await StellarWalletsKit.authModal()
-      const net = await StellarWalletsKit.getNetwork()
+      // Some wallets (xBull, Albedo) do not implement getNetwork. Do not fail
+      // the connection for that: the kit is initialised for testnet and every
+      // sign call passes the testnet passphrase explicitly.
+      let net: { networkPassphrase?: string } | null = null
+      try {
+        net = await StellarWalletsKit.getNetwork()
+      } catch {
+        net = null
+      }
       setAddress(walletAddress)
       setMode('wallet')
-      setNetwork(net?.networkPassphrase === Networks.TESTNET ? 'testnet' : 'other')
+      setNetwork(!net || net.networkPassphrase === Networks.TESTNET ? 'testnet' : 'other')
       setStatus('connected')
       persist({ address: walletAddress, mode: 'wallet', network: 'testnet' })
       toast.success('Wallet connected', { description: 'Testnet · no funds at risk' })

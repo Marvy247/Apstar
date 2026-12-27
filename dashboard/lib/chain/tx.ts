@@ -66,6 +66,7 @@ export function txReducer(state: TxState, action: TxAction): TxState {
 export interface WalletSigner {
   address: string
   signTransaction: (xdr: string) => Promise<{ signedTxXdr: string }>
+  actionKind?: string
 }
 
 export interface TxOutcome<T> {
@@ -75,11 +76,22 @@ export interface TxOutcome<T> {
 }
 
 /** Map SDK / wallet failures to docs/02 §9 copy. */
-export function mapTxError(err: unknown): string {
+export function mapTxError(err: unknown, actionKind?: string): string {
   const raw = err instanceof Error ? err.message : String(err)
+  if (/Account not found/i.test(raw)) {
+    return 'This wallet is not on testnet yet. Add testnet XLM to it, then try again.'
+  }
   const codeMatch = raw.match(/#(\d+)/)
   if (codeMatch) {
-    const info = deskError(Number(codeMatch[1]))
+    const code = Number(codeMatch[1])
+    // The TUSDC transfer runs inside post_offer. Its token errors use the
+    // Stellar Asset Contract codes, not the desk error codes: #10 = balance
+    // too low, #13 = trustline missing.
+    if (actionKind === 'postOffer') {
+      if (code === 10) return 'Not enough TUSDC in this wallet to cover the offer principal.'
+      if (code === 13) return 'This wallet has no TUSDC trustline. Add a TUSDC trustline and test TUSDC, then try again.'
+    }
+    const info = deskError(code)
     if (info.name !== 'Unknown') return errorMessage(info.code)
   }
   if (/declined|rejected|cancel|denied by user|user refused/i.test(raw)) return 'Signature request was rejected in your wallet.'
@@ -152,7 +164,7 @@ export async function runTransaction<T>(
       emit(next)
       return { state: next, result: null, hash }
     }
-    const next = txReducer(state, { type: 'failed', error: mapTxError(err), hash })
+    const next = txReducer(state, { type: 'failed', error: mapTxError(err, signer.actionKind), hash })
     emit(next)
     return { state: next, result: null, hash }
   }
