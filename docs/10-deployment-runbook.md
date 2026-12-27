@@ -440,7 +440,7 @@ fresh risk.
 | Bindings compile errors after contract change | Stale generated package | Regenerate and rebuild the app |
 | Tailwind classes missing | Tailwind 4 config not imported | `@import "tailwindcss"` + `@theme` (doc 08) |
 | Next build fails on `window` | Wallet kit imported in a server component | `"use client"` + dynamic import |
-| DB connection refused on Vercel | Neon cold start / wrong sslmode | `?sslmode=require`, retry, check IP allowlist |
+| DB connection refused on Vercel | Neon cold start / wrong sslmode / wrong host | `lib/db` adds `sslmode=require` for non-local hosts; check the `db.error` code in `/api/health` (for example `28000` = SSL required, `28P01` = bad password, `ENOTFOUND` = wrong host), then check the IP allowlist |
 | Cron 401 | `CRON_SECRET` mismatch | Re-set in Vercel and test with curl |
 | Vercel build: no Next.js version detected | Root Directory left at repo root | Set Root Directory to `dashboard` |
 | Vercel rejects cron schedule | Hobby rejects sub-daily cron | Use the checked-in daily schedule, or upgrade to Pro for `* * * * *` |

@@ -973,7 +973,7 @@ Steps:
 **Done when:** the live app loads, `/api/health` is green, `/api/verify` is 100% green, and the cron has run at least
 once.
 
-**Status:** [~] 2026-12-27 · 29517a7 — config moved to `dashboard/vercel.json` (Vercel Root Directory = `dashboard`, Node 22, Hobby-compatible daily cron `0 0 * * *`; `* * * * *` on Pro), metadata/sitemap use `NEXT_PUBLIC_SITE_URL`, `POST /api/indexer/sync` added. Docs/10 §7 lists every Vercel env key. A real Vercel + Neon deployment needs accounts and secrets, so it is not live yet.
+**Status:** [~] 2026-12-27 · 29517a7 — config moved to `dashboard/vercel.json` (Vercel Root Directory = `dashboard`, Node 22, Hobby-compatible daily cron `0 0 * * *`; `* * * * *` on Pro), metadata/sitemap use `NEXT_PUBLIC_SITE_URL`, `POST /api/indexer/sync` added. Docs/10 §7 lists every Vercel env key. A real Vercel + Neon deployment needs accounts and secrets, so it is not live yet. Live deploy 2026-12-27 — Render Postgres (Frankfurt) is migrated and seeded; https://apstar.vercel.app serves the chain build (`source: "chain"`, sitemap points at the live URL), but pages hit the error screen because the DB probe failed from Vercel (`db.ok: false`). DB fix 2026-12-27 — `lib/db` now adds `sslmode=require` to remote URLs without an `sslmode` (Render answers `28000 SSL/TLS required` without it), and `/api/health` reports `db.error`. Needs redeploy, then check `/api/health` is 200 with low indexer lag before the screenshots.
 
 
 ---

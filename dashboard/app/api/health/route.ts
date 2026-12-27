@@ -12,11 +12,13 @@ export async function GET() {
     return Response.json(cached.body, { status: cached.status, headers: cacheHeaders('none') })
   }
 
-  let db = { ok: false, latencyMs: 0 }
+  let db: { ok: boolean; latencyMs: number; error?: string } = { ok: false, latencyMs: 0 }
   if (hasDatabase()) {
     db = await Promise.race([
       dbLatencyMs(),
-      new Promise<{ ok: boolean; latencyMs: number }>((resolve) => setTimeout(() => resolve({ ok: false, latencyMs: 3_000 }), 3_000)),
+      new Promise<{ ok: boolean; latencyMs: number; error?: string }>((resolve) =>
+        setTimeout(() => resolve({ ok: false, latencyMs: 3_000, error: 'DB_TIMEOUT' }), 3_000),
+      ),
     ])
   }
 
