@@ -30,8 +30,9 @@ disagree, either the code is wrong or the doc must be corrected in the same pull
 
 ### If you are presenting / writing the BUIDL
 
-[`11-demo-and-submission.md`](11-demo-and-submission.md) contains the video script, the DoraHacks copy, the screenshot
-list and the final checklist. [`00`](00-product-vision.md) has the narrative and the competitive comparison.
+[`18-demo-recording-script.md`](18-demo-recording-script.md) is the current recording script. [`11-demo-and-submission.md`](11-demo-and-submission.md)
+contains the DoraHacks copy, the screenshot list and the final checklist (its old shot list/narration is superseded by
+18). [`00`](00-product-vision.md) has the narrative and the competitive comparison.
 
 ---
 
@@ -58,6 +59,7 @@ list and the final checklist. [`00`](00-product-vision.md) has the narrative and
 | 15 | [`15-glossary-and-references.md`](15-glossary-and-references.md) | glossary, verified facts, sources, unverified items | ✅ |
 | 16 | [`16-implementation-status.md`](16-implementation-status.md) | built vs simulated, fixture-mode data flow, chain seam | ✅ |
 | 17 | [`17-dorahacks-submission.md`](17-dorahacks-submission.md) | paste-ready DoraHacks build submission (fields, description, checklist) | ✅ |
+| 18 | [`18-demo-recording-script.md`](18-demo-recording-script.md) | demo video recording script: setup, exact commands, scene-by-scene narration, numbers, fallbacks | ✅ |
 
 ---
 

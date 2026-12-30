@@ -2,6 +2,10 @@
 
 **Status:** ✅ frozen · **Owner:** demo lead · **Deadline:** 2026-12-29 **20:00 UTC** · **Submit by 17:00 UTC**
 
+> **Recording note (2026-12-30):** use [`18-demo-recording-script.md`](18-demo-recording-script.md) for the video.
+> It matches the live app (read-only issuer console, terminal NAV/authorization calls, current numbers). The shot list
+> and narration below are kept as the original planning archive.
+
 A hackathon is judged on what is shown and what can be verified, not on what exists. This document is the script, the
 asset list and the submission copy. Rehearse it twice; record it once; submit early.
 
